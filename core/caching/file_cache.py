@@ -55,7 +55,11 @@ class FileCache(Cache):
         return await file_util.read_file(filePath=contentFilePath)
 
     async def get(self, key: str) -> str | None:
-        return await self._internal_get(key=key)
+        # NOTE(krishan711): another task can expire the entry and remove its files between any two steps of the read, which is a miss
+        try:
+            return await self._internal_get(key=key)
+        except FileNotFoundError:
+            return None
 
     async def delete(self, key: str) -> bool:
         # NOTE(krishan711): we only delete content file for speed
