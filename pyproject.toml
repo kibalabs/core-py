@@ -6,13 +6,13 @@ readme = "README.md"
 requires-python = ">=3.12, <4"
 dependencies = [
     "aiofiles>=25.1.0",
-    "pydantic>=2.14.3",
+    "pydantic>=2.14.4",
     "orjson>=3.13.0",
 ]
 
 [project.optional-dependencies]
 api = [
-    "fastapi>=0.163.1",
+    "fastapi>=0.165.0",
     "uvicorn[standard]>=0.54.0",
 ]
 core-api = [
@@ -60,7 +60,7 @@ types = [
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.1.11.dev27",
+    "kiba-build==0.1.11.dev31",
 ]
 
 [project.urls]
