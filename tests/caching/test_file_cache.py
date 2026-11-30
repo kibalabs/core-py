@@ -7,6 +7,7 @@ import pytest
 
 from core.caching.file_cache import FileCache
 from core.util import date_util
+from core.util import file_util
 
 
 class TestFileCache:
@@ -119,6 +120,21 @@ class TestFileCache:
         content_file = os.path.join(cache_dir, key, 'content.txt')
         assert not os.path.exists(content_file)
         assert not os.path.exists(expiry_file)
+
+    async def test_get_is_a_miss_when_the_files_are_removed_during_the_read(self, cache: FileCache, cache_dir, monkeypatch):
+        key = "racing_key"
+        await cache.set(key=key, value="test_value", expirySeconds=60)
+        originalFileExists = file_util.file_exists
+
+        async def file_exists_then_removed(filePath: str) -> bool:
+            doesExist = await originalFileExists(filePath=filePath)
+            if filePath.endswith('expiryDate.txt'):
+                shutil.rmtree(os.path.join(cache_dir, key))
+            return doesExist
+
+        monkeypatch.setattr(file_util, "file_exists", file_exists_then_removed)
+        result = await cache.get(key=key)
+        assert result is None
 
     async def test_malformed_expiry_file(self, cache: FileCache, cache_dir):
         key = "malformed_key"
