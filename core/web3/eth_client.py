@@ -33,14 +33,15 @@ from core.requester.requester import RequesterTimeoutException
 from core.requester.requester import ResponseException
 from core.util import chain_util
 from core.util import json_util
+from core.util.chain_util import AbiValue
 from core.util.typing_util import JsonList
 from core.util.typing_util import JsonObject
 from core.util.typing_util import UntypedValue
 from core.web3.multicall3 import CHAIN_ID_MULTICALL3_ADDRESS_MAP
 from core.web3.multicall3 import MULTICALL3_ABI
 
+# NOTE(krishan711): decoded call results, whose types come from the ABI at runtime
 ListAny = list[UntypedValue]
-DictStrAny = dict[str, UntypedValue]
 
 
 class EncodedCall(BaseModel):
@@ -53,7 +54,7 @@ class ContractCall(BaseModel):
     toAddress: str
     functionName: str
     contractAbi: ABI
-    arguments: DictStrAny | None = None
+    arguments: dict[str, AbiValue] | None = None
     fromAddress: str | None = None
 
 
@@ -122,7 +123,7 @@ class EthClientInterface:
         contractAbi: ABI,
         functionName: str,
         fromAddress: str | None = None,
-        arguments: Mapping[str, object] | None = None,
+        arguments: Mapping[str, AbiValue] | None = None,
         blockNumber: int | None = None,
     ) -> ListAny:
         return await self.call(
@@ -142,7 +143,7 @@ class EthClientInterface:
         contractAbi: ABI,
         functionAbi: ABIFunction,
         fromAddress: str | None = None,
-        arguments: Mapping[str, object] | None = None,
+        arguments: Mapping[str, AbiValue] | None = None,
         blockNumber: int | None = None,
     ) -> ListAny:
         return await self.call(
@@ -168,7 +169,7 @@ class EthClientInterface:
         gas: int | None = None,
         maxFeePerGas: int | None = None,
         maxPriorityFeePerGas: int | None = None,
-        arguments: DictStrAny | None = None,
+        arguments: Mapping[str, AbiValue] | None = None,
         chainId: int | None = None,
     ) -> str:
         params: TxParams = {
@@ -200,7 +201,7 @@ class EthClientInterface:
         gas: int | None = None,
         maxFeePerGas: int | None = None,
         maxPriorityFeePerGas: int | None = None,
-        arguments: DictStrAny | None = None,
+        arguments: Mapping[str, AbiValue] | None = None,
         chainId: int | None = None,
     ) -> str:
         functionAbi = chain_util.find_abi_by_name_args(contractAbi=contractAbi, functionName=functionName, arguments=arguments)
@@ -346,11 +347,11 @@ class RestEthClient(EthClientInterface):
     def _hex_to_int(value: str) -> int:
         return int(value, 16)
 
-    async def make_request(self, method: str, params: Sequence[object] | None = None) -> dict[str, UntypedValue]:
+    async def make_request(self, method: str, params: Sequence[object] | None = None) -> JsonObject:
         async with self.semaphore or contextlib.nullcontext():
             retryCount = 0
             initialBackoffSeconds = 1.0
-            responseDict: dict[str, UntypedValue] = {}
+            responseDict: JsonObject = {}
             while True:
                 try:
                     # NOTE(krishan711): params are json values, but typed as objects so TypedDicts like TxParams can be passed
@@ -359,9 +360,10 @@ class RestEthClient(EthClientInterface):
                         dataDict={'jsonrpc': '2.0', 'method': method, 'params': typing.cast(JsonList, params or []), 'id': None},
                         timeout=self.timeoutSeconds,
                     )
-                    responseDict = response.json()
+                    responseDict = typing.cast(JsonObject, response.json())
                     if responseDict.get('error'):
-                        errorMessage = responseDict['error'].get('message') or responseDict['error'].get('details') or json_util.dumps(responseDict['error'])
+                        error = typing.cast(JsonObject, responseDict['error'])
+                        errorMessage = typing.cast(str | None, error.get('message') or error.get('details')) or json_util.dumps(error)
                         raise BadRequestException(message=errorMessage)
                 except ClientException as exception:
                     # NOTE(krishan711): this is just here to debug 429s from coinbase, remove when done
@@ -399,7 +401,7 @@ class RestEthClient(EthClientInterface):
         response = await self.make_request(method='eth_getBlockByNumber', params=['safe', False])
         if response['result'] is None:
             raise NotFoundException
-        return int(response['result']['number'], 16)
+        return int(typing.cast(str, typing.cast(JsonObject, response['result'])['number']), 16)
 
     async def get_latest_block(self, shouldHydrateTransactions: bool = False) -> BlockData:
         response = await self.make_request(method='eth_getBlockByNumber', params=['latest', shouldHydrateTransactions])
@@ -408,7 +410,7 @@ class RestEthClient(EthClientInterface):
         if self.isTestnet:
             # NOTE(krishan711): In testnet strip out the extra data as done by web3
             # https://web3py.readthedocs.io/en/stable/middleware.html#why-is-geth-poa-middleware-necessary
-            response['result']['extraData'] = HexBytes('0').hex()
+            typing.cast(JsonObject, response['result'])['extraData'] = HexBytes('0').hex()
         return typing.cast(BlockData, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getBlockByNumber](response['result']))
 
     @typing.override
@@ -419,7 +421,7 @@ class RestEthClient(EthClientInterface):
         if self.isTestnet:
             # NOTE(krishan711): In testnet strip out the extra data as done by web3
             # https://web3py.readthedocs.io/en/stable/middleware.html#why-is-geth-poa-middleware-necessary
-            response['result']['extraData'] = HexBytes('0').hex()
+            typing.cast(JsonObject, response['result'])['extraData'] = HexBytes('0').hex()
         return typing.cast(BlockData, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getBlockByNumber](response['result']))
 
     @typing.override
@@ -427,7 +429,7 @@ class RestEthClient(EthClientInterface):
         response = await self.make_request(method='eth_getUncleCountByBlockNumber', params=[hex(blockNumber)])
         if response['result'] is None:
             raise NotFoundException
-        return int(response['result'], 16)
+        return int(typing.cast(str, response['result']), 16)
 
     async def get_transaction_count(self, address: str) -> int:
         response = await self.make_request(method='eth_getTransactionCount', params=[address, 'latest'])
@@ -455,7 +457,7 @@ class RestEthClient(EthClientInterface):
 
     async def get_balance(self, address: str, blockNumber: int | None = None) -> int:
         response = await self.make_request(method='eth_getBalance', params=[address, hex(blockNumber) if blockNumber is not None else 'latest'])
-        return int(response['result'], 16)
+        return int(typing.cast(str, response['result']), 16)
 
     async def get_storage_at(self, address: str, position: str, blockNumber: int | None = None) -> str:
         response = await self.make_request(method='eth_getStorageAt', params=[address, position, hex(blockNumber) if blockNumber is not None else 'latest'])
@@ -469,7 +471,7 @@ class RestEthClient(EthClientInterface):
         endBlockNumber: int | None = None,
         address: str | None = None,
     ) -> list[LogReceipt]:
-        params: DictStrAny = {
+        params: JsonObject = {
             'fromBlock': 'earliest',
         }
         if topics:
@@ -496,17 +498,17 @@ class RestEthClient(EthClientInterface):
         }
         functionAbi = chain_util.find_abi_by_name_args(contractAbi=contractCall.contractAbi, functionName=contractCall.functionName, arguments=contractCall.arguments)
         response = await self.make_request(method='eth_call', params=[params, hex(blockNumber) if blockNumber is not None else 'latest'])
-        decodedResponse = chain_util.decode_function_result(functionAbi=functionAbi, resultData=HexBytes(response['result']))
+        decodedResponse = chain_util.decode_function_result(functionAbi=functionAbi, resultData=HexBytes(typing.cast(str, response['result'])))
         return decodedResponse
 
     async def get_max_priority_fee_per_gas(self) -> int:
         response = await self.make_request(method='eth_maxPriorityFeePerGas')
-        maxPriorityFeePerGas = int(response['result'], 16)
+        maxPriorityFeePerGas = int(typing.cast(str, response['result']), 16)
         return maxPriorityFeePerGas
 
     async def get_max_fee_per_gas(self, maxPriorityFeePerGas: int | str) -> int:
         response = await self.make_request(method='eth_getBlockByNumber', params=['pending', False])
-        baseFeePerGas = int(response['result']['baseFeePerGas'], 16)
+        baseFeePerGas = int(typing.cast(str, typing.cast(JsonObject, response['result'])['baseFeePerGas']), 16)
         intMaxPriorityFeePerGas: int = typing.cast(Wei, int(maxPriorityFeePerGas, 16)) if isinstance(maxPriorityFeePerGas, str) else maxPriorityFeePerGas
         maxFeePerGas = baseFeePerGas + intMaxPriorityFeePerGas
         return maxFeePerGas
@@ -533,7 +535,7 @@ class RestEthClient(EthClientInterface):
         if 'gas' not in params:
             if gas is None:
                 response = await self.make_request(method='eth_estimateGas', params=[params])
-                gas = int(response['result'], 16)
+                gas = int(typing.cast(str, response['result']), 16)
             params['gas'] = hex(gas)  # type: ignore[typeddict-item, ty:invalid-assignment]
         if 'gasPrice' not in params:
             if 'maxPriorityFeePerGas' not in params:
