@@ -40,7 +40,7 @@ from core.web3.multicall3 import CHAIN_ID_MULTICALL3_ADDRESS_MAP
 from core.web3.multicall3 import MULTICALL3_ABI
 
 ListAny = list[UntypedValue]
-DictStrAny = dict[str, object]
+DictStrAny = dict[str, UntypedValue]
 
 
 class EncodedCall(BaseModel):

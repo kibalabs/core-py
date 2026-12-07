@@ -18,7 +18,7 @@ from web3.types import ChecksumAddress
 from core.exceptions import BadRequestException
 from core.util.typing_util import UntypedValue
 
-DictStrAny = dict[str, object]
+DictStrAny = dict[str, UntypedValue]
 
 BURN_ADDRESS = '0x0000000000000000000000000000000000000000'
 _w3 = Web3()
