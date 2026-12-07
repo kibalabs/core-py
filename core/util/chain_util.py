@@ -1,4 +1,5 @@
 import typing
+from collections.abc import Mapping
 from collections.abc import Sequence
 
 import eth_utils
@@ -82,7 +83,7 @@ def encode_transaction_data(
     )
 
 
-def find_abi_by_name_args(contractAbi: ABI, functionName: str, arguments: DictStrAny | None = None) -> ABIFunction:
+def find_abi_by_name_args(contractAbi: ABI, functionName: str, arguments: Mapping[str, object] | None = None) -> ABIFunction:
     functionAbis = typing.cast(list[ABIFunction], [abi for abi in contractAbi if abi.get('name') == functionName])
     if len(functionAbis) == 0:
         raise BadRequestException(message='Function not found in ABI')
@@ -120,7 +121,7 @@ def encode_transaction_data_by_name(
 
 
 # NOTE(krishan711): not sure how different this is from `encode_transaction_data`
-def encode_function_params(functionAbi: ABIFunction, arguments: list[object]) -> str:
+def encode_function_params(functionAbi: ABIFunction, arguments: Sequence[object]) -> str:
     return add_0x_prefix(
         web3_encode_abi(
             w3=_w3,

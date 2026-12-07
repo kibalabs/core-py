@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import typing
+from collections.abc import Mapping
 
 from eth_typing import ABI
 from eth_typing import ABIFunction
@@ -119,7 +120,7 @@ class EthClientInterface:
         contractAbi: ABI,
         functionName: str,
         fromAddress: str | None = None,
-        arguments: DictStrAny | None = None,
+        arguments: Mapping[str, object] | None = None,
         blockNumber: int | None = None,
     ) -> ListAny:
         return await self.call(
@@ -139,7 +140,7 @@ class EthClientInterface:
         contractAbi: ABI,
         functionAbi: ABIFunction,
         fromAddress: str | None = None,
-        arguments: DictStrAny | None = None,
+        arguments: Mapping[str, object] | None = None,
         blockNumber: int | None = None,
     ) -> ListAny:
         return await self.call(
