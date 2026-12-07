@@ -117,6 +117,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [PATCH] Fixed `FileCache.get` raising `FileNotFoundError` when another task expires the entry and removes its files during the read; it is now a miss
 
 ### Changed
+- [MAJOR] Updated `RestEthClient.make_request` to take `params` as a `JsonList` and return a `JsonObject`, and `ListAny`/`DictStrAny` (`core.web3.eth_client`, `core.util.chain_util`) to `list[object]`/`dict[str, object]`, so callers narrow decoded call results and RPC responses before using them
+- [MINOR] Updated `chain_util.find_abi_by_name_args`, `chain_util.encode_function_params` and `EthClientInterface.call_function`/`call_function_by_name` to accept any `Mapping`/`Sequence` of arguments
+- [MAJOR] Updated `authorize_bearer_jwt`, `authorize_signature`, `authorize_token` and `rate_limit` to return the type of the handler they wrap, so `json_route` and `streaming_json_route` type-check on top of them, and `route` to take a `core.api.api_request.KibaApiRouteHandler` whose response type matches `responseType`
+- [MAJOR] Made `RequestContextMiddleware` generic in its request context type, so `requestContextFactory` has to return the `requestContextHolder`'s context type
+- [MAJOR] Typed the keyword arguments of `core.logging`'s `critical`, `error`, `exception`, `warning`, `info` and `debug` as TypedDicts (`LogKwargs`, `LogWithExcInfoKwargs`): only `exc_info`, `extra`, `stack_info` and `stacklevel` are accepted
+- [MINOR] Updated `core.logging.basicConfig` to be an alias of `logging.basicConfig`, so its arguments are type-checked
 
 ### Removed
 
