@@ -78,6 +78,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
         return list(self.table.columns)
 
     def build_select(self) -> Select[*tuple[object, ...]]:
+        # NOTE(krishan711): select() is typed by its fixed-arity overloads, which ty picks for unpacked columns, so this builds the Select it returns directly
         return Select(*self.list_select_columns())
 
     def _get_field_values(self, row: RowMapping) -> dict[str, object]:

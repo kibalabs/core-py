@@ -110,16 +110,19 @@ def datetime_to_column_value(column: sqlalchemy.ColumnElement[object], dt: datet
 
 
 def apply_order(query: Select[*ResultType], table: DatabaseTable, order: Order) -> Select[*ResultType]:
-    return apply_orders(query=query, table=table, orders=[order])
+    if isinstance(order, RandomOrder):
+        query = query.order_by(sqlalchemy.sql.functions.random())
+    else:
+        field = table.c[order.fieldName]
+        query = query.order_by(field.asc() if order.direction == Direction.ASCENDING else field.desc())
+    return query
 
 
 def apply_orders(query: Select[*ResultType], table: DatabaseTable, orders: Sequence[Order]) -> Select[*ResultType]:
     for order in orders:
-        if isinstance(order, RandomOrder):
-            query = query.order_by(sqlalchemy.sql.functions.random())
-        else:
-            field = table.c[order.fieldName]
-            query = query.order_by(field.asc() if order.direction == Direction.ASCENDING else field.desc())
+        # NOTE(krishan711): ty loses ResultType when the call's result is assigned straight back to query inside the loop
+        orderedQuery: Select[*ResultType] = apply_order(query=query, table=table, order=order)
+        query = orderedQuery
     return query
 
 
