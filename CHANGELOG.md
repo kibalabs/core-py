@@ -117,16 +117,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [PATCH] Fixed `FileCache.get` raising `FileNotFoundError` when another task expires the entry and removes its files during the read; it is now a miss
 
 ### Changed
-- [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type depends on data the type system can't see: contract call arguments (`DictStrAny`) and decoded results (`ListAny`), `RestEthClient.make_request` responses, untyped `Database.execute` results and `EntityRepository` value conversions
+- [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type comes from data at runtime: decoded contract call results (`ListAny`, `chain_util.decode_function_result`) and untyped `Database.execute` results
+- [MAJOR] Added `chain_util.AbiValue` and typed contract call arguments with it: `arguments` of `chain_util.encode_transaction_data`, `encode_transaction_data_by_name`, `find_abi_by_name_args` and `encode_function_params`, of `EthClientInterface.call_function`, `call_function_by_name`, `send_transaction` and `send_transaction_by_name`, and `ContractCall.arguments` (which pydantic now validates as `AbiValue`s)
+- [MAJOR] Updated `chain_util.encode_transaction_data` and `encode_transaction_data_by_name` to convert hex string ints into a new dict instead of rewriting the caller's `arguments`
+- [MAJOR] Updated `RestEthClient.make_request` to return a `JsonObject`
+- [MAJOR] Added `core.store.database.DatabaseValue` and typed `EntityRepository._convert_value_from_db` and `_convert_value_to_db` (and so `_get_field_values`, `upsert_many`'s `rowDicts` and `get`'s `idValue`) with it: overrides that call `super()` have to narrow the result. `_convert_value_to_db` now raises a `KibaException` for a pydantic value in a non-JSON column instead of passing it to sqlalchemy
 - [MINOR] Updated `RestEthClient.make_request` to take `params` as any `Sequence`
-- [MAJOR] Updated `EntityRepository._convert_value_from_db` and `_convert_value_to_db` to take `sqlalchemy.Column[object]` and `value: object`, so overrides have to accept any value
-- [MINOR] Updated `chain_util.find_abi_by_name_args`, `chain_util.encode_function_params` and `EthClientInterface.call_function`/`call_function_by_name` to accept any `Mapping`/`Sequence` of arguments
 - [MAJOR] Updated `authorize_bearer_jwt`, `authorize_signature`, `authorize_token` and `rate_limit` to return the type of the handler they wrap, so `json_route` and `streaming_json_route` type-check on top of them, and `route` to take a `core.api.api_request.KibaApiRouteHandler` whose response type matches `responseType`
 - [MAJOR] Made `RequestContextMiddleware` generic in its request context type, so `requestContextFactory` has to return the `requestContextHolder`'s context type
 - [MAJOR] Typed the keyword arguments of `core.logging`'s `critical`, `error`, `exception`, `warning`, `info` and `debug` as TypedDicts (`LogKwargs`, `LogWithExcInfoKwargs`): only `exc_info`, `extra`, `stack_info` and `stacklevel` are accepted
 - [MINOR] Updated `core.logging.basicConfig` to be an alias of `logging.basicConfig`, so its arguments are type-checked
 
 ### Removed
+- [MAJOR] Removed `DictStrAny` from `core.web3.eth_client` and `core.util.chain_util`, contract call arguments are `Mapping[str, AbiValue]`
 
 ## [0.5.2] - 2024-08-22
 
