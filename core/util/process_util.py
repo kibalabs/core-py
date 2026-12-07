@@ -4,7 +4,7 @@ import socket
 
 DOCKERENV_PATH = '/.dockerenv'
 MOUNTINFO_PATH = '/proc/self/mountinfo'
-_DOCKER_CONTAINER_ID_PATTERN = re.compile(r'/containers/([0-9a-f]{64})/')
+_DOCKER_CONTAINER_ID_PATTERN = re.compile(r'(?<=/containers/)[0-9a-f]{64}(?=/)')
 
 
 def is_running_in_docker() -> bool:
@@ -18,7 +18,7 @@ def get_docker_container_id() -> str:
     except OSError:
         match = None
     # NOTE(krishan711): docker sets the hostname to the short container id unless --hostname is passed
-    return match.group(1)[:12] if match else socket.gethostname()
+    return match.group(0)[:12] if match else socket.gethostname()
 
 
 def get_process_name(containerName: str | None = None) -> str:

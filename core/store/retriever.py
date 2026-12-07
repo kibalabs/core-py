@@ -110,17 +110,16 @@ def datetime_to_column_value(column: sqlalchemy.ColumnElement[object], dt: datet
 
 
 def apply_order(query: Select[*ResultType], table: DatabaseTable, order: Order) -> Select[*ResultType]:
-    if isinstance(order, RandomOrder):
-        query = query.order_by(sqlalchemy.sql.functions.random())
-    else:
-        field = table.c[order.fieldName]
-        query = query.order_by(field.asc() if order.direction == Direction.ASCENDING else field.desc())
-    return query
+    return apply_orders(query=query, table=table, orders=[order])
 
 
 def apply_orders(query: Select[*ResultType], table: DatabaseTable, orders: Sequence[Order]) -> Select[*ResultType]:
     for order in orders:
-        query = apply_order(query=query, table=table, order=order)
+        if isinstance(order, RandomOrder):
+            query = query.order_by(sqlalchemy.sql.functions.random())
+        else:
+            field = table.c[order.fieldName]
+            query = query.order_by(field.asc() if order.direction == Direction.ASCENDING else field.desc())
     return query
 
 

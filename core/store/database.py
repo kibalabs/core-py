@@ -73,7 +73,8 @@ class Database:
     def now(self, seconds: float = 0) -> sqlalchemy.ColumnElement[datetime.datetime]:
         dialectName = self.get_dialect_name()
         if dialectName == 'postgresql':
-            return sqlalchemy.func.now() + datetime.timedelta(seconds=seconds)
+            # NOTE(krishan711): sqlalchemy types arithmetic on a datetime as Any, adding an interval keeps it a datetime
+            return typing.cast(sqlalchemy.ColumnElement[datetime.datetime], sqlalchemy.func.now() + datetime.timedelta(seconds=seconds))
         if dialectName == 'sqlite':
             return sqlalchemy.func.strftime('%Y-%m-%d %H:%M:%f', 'now', f'{seconds:+} seconds', type_=sqlalchemy.DateTime(timezone=True))
         raise InternalServerErrorException(message=f'Database.now does not support dialect: {dialectName}')

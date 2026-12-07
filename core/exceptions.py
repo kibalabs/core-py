@@ -28,7 +28,7 @@ class KibaException(Exception):  # noqa: N818
 
     def outgoing_headers(self) -> Mapping[str, str]:
         # NOTE(krishan711): default has no extra headers; subclasses that need to set response headers (e.g. Retry-After, Location) should override
-        return {}
+        return dict[str, str]()
 
     def to_dict(self) -> JsonObject:
         return {
@@ -238,7 +238,7 @@ class TooManyRequestsException(ClientException):
     @typing.override
     def outgoing_headers(self) -> Mapping[str, str]:
         if self.retryAfterSeconds is None:
-            return {}
+            return dict[str, str]()
         return {'Retry-After': str(self.retryAfterSeconds)}
 
 

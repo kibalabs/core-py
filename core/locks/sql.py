@@ -64,7 +64,8 @@ class SqlLock(Lock):
         async with self.database.create_transaction() as connection:
             query = sqlalchemy.select(self.table.c.owner).where(self.table.c.name == name).where(self.table.c.expiryDate > self.database.now())
             result = await self.database.execute(query=query, connection=connection)
-            return result.scalar_one_or_none()
+            # NOTE(krishan711): the table's columns are untyped, owner is a string column
+            return typing.cast(str | None, result.scalar_one_or_none())
 
     def _create_insert(self, dialectName: str) -> sqlalchemy_psql.Insert | sqlalchemy_sqlite.Insert:
         if dialectName == 'postgresql':
