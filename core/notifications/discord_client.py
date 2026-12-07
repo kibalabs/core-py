@@ -1,3 +1,5 @@
+import typing
+
 from core import logging
 from core.notifications.notification_client import NotificationClient
 from core.requester import KibaResponse
@@ -9,6 +11,7 @@ class DiscordClient(NotificationClient):
         self.webhookUrl = webhookUrl
         self.requester = requester
 
+    @typing.override
     async def post(self, messageText: str) -> KibaResponse:
         if len(messageText) > 1000:  # noqa: PLR2004
             logging.info('Truncating Discord message to 1000 characters')

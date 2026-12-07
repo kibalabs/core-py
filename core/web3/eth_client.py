@@ -59,6 +59,7 @@ class TransactionFailedException(KibaException):
         super().__init__(message='Transaction failed')
         self.transactionReceipt = transactionReceipt
 
+    @typing.override
     def to_dict(self) -> JsonObject:
         output = super().to_dict()
         typing.cast(JsonObject, output['fields'])['transactionReceipt'] = json_util.loads(json_util.dumps(self.transactionReceipt))
@@ -267,12 +268,15 @@ class Web3EthClient(EthClientInterface):
     def __init__(self, web3Connection: Web3, chainId: int, isTestnet: bool = False) -> None:
         super().__init__(web3Connection=web3Connection, chainId=chainId, isTestnet=isTestnet)
 
+    @typing.override
     async def get_latest_block_number(self) -> int:
         return self.w3.eth.block_number
 
+    @typing.override
     async def get_block(self, blockNumber: int, shouldHydrateTransactions: bool = False) -> BlockData:
         return self.w3.eth.get_block(blockNumber, shouldHydrateTransactions)
 
+    @typing.override
     async def get_block_uncle_count(self, blockNumber: int) -> int:
         # NOTE(krishan711): web3 v8 removed the uncle methods so count them from the block
         block = self.w3.eth.get_block(blockNumber)
@@ -281,12 +285,15 @@ class Web3EthClient(EthClientInterface):
     async def get_transaction_count(self, address: str) -> int:
         return self.w3.eth.get_transaction_count(chain_util.normalize_address_checksum(value=address))
 
+    @typing.override
     async def get_transaction(self, transactionHash: str) -> TxData:
         return self.w3.eth.get_transaction(typing.cast(HexStr, transactionHash))
 
+    @typing.override
     async def get_transaction_receipt(self, transactionHash: str) -> TxReceipt:
         return self.w3.eth.get_transaction_receipt(typing.cast(HexStr, transactionHash))
 
+    @typing.override
     async def get_log_entries(
         self,
         topics: list[str] | None = None,
@@ -379,6 +386,7 @@ class RestEthClient(EthClientInterface):
                     raise RpcServerException(message=exception.message, statusCode=exception.statusCode) from exception
                 return responseDict
 
+    @typing.override
     async def get_latest_block_number(self) -> int:
         response = await self.make_request(method='eth_blockNumber')
         if response['result'] is None:
@@ -401,6 +409,7 @@ class RestEthClient(EthClientInterface):
             typing.cast(JsonObject, response['result'])['extraData'] = HexBytes('0').hex()
         return typing.cast(BlockData, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getBlockByNumber](response['result']))
 
+    @typing.override
     async def get_block(self, blockNumber: int, shouldHydrateTransactions: bool = False) -> BlockData:
         response = await self.make_request(method='eth_getBlockByNumber', params=[hex(blockNumber), shouldHydrateTransactions])
         if response['result'] is None:
@@ -411,6 +420,7 @@ class RestEthClient(EthClientInterface):
             typing.cast(JsonObject, response['result'])['extraData'] = HexBytes('0').hex()
         return typing.cast(BlockData, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getBlockByNumber](response['result']))
 
+    @typing.override
     async def get_block_uncle_count(self, blockNumber: int) -> int:
         response = await self.make_request(method='eth_getUncleCountByBlockNumber', params=[hex(blockNumber)])
         if response['result'] is None:
@@ -423,12 +433,14 @@ class RestEthClient(EthClientInterface):
             raise NotFoundException
         return typing.cast(int, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getTransactionCount](response['result']))
 
+    @typing.override
     async def get_transaction(self, transactionHash: str) -> TxData:
         response = await self.make_request(method='eth_getTransactionByHash', params=[transactionHash])
         if response['result'] is None:
             raise NotFoundException
         return typing.cast(TxData, method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getTransactionByHash](response['result']))
 
+    @typing.override
     async def get_transaction_receipt(self, transactionHash: str) -> TxReceipt:
         response = await self.make_request(method='eth_getTransactionReceipt', params=[transactionHash])
         if response['result'] is None:
@@ -447,6 +459,7 @@ class RestEthClient(EthClientInterface):
         response = await self.make_request(method='eth_getStorageAt', params=[address, position, hex(blockNumber) if blockNumber is not None else 'latest'])
         return str(response['result'])
 
+    @typing.override
     async def get_log_entries(
         self,
         topics: list[str] | None = None,
@@ -468,6 +481,7 @@ class RestEthClient(EthClientInterface):
         response = await self.make_request(method='eth_getLogs', params=[params])
         return typing.cast(list[LogReceipt], method_formatters.PYTHONIC_RESULT_FORMATTERS[RPC.eth_getLogs](response['result']))
 
+    @typing.override
     async def call(
         self,
         contractCall: ContractCall,
@@ -495,6 +509,7 @@ class RestEthClient(EthClientInterface):
         maxFeePerGas = baseFeePerGas + intMaxPriorityFeePerGas
         return maxFeePerGas
 
+    @typing.override
     async def fill_transaction_params(
         self,
         params: TxParams,
@@ -529,6 +544,7 @@ class RestEthClient(EthClientInterface):
                 params['maxFeePerGas'] = hex(maxFeePerGas)
         return params
 
+    @typing.override
     async def send_raw_transaction(self, transactionData: str) -> str:
         if not transactionData.startswith('0x'):
             transactionData = '0x' + transactionData

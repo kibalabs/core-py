@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import typing
 
 from core.caching.cache import Cache
 from core.util import date_util
@@ -14,6 +15,7 @@ class FileCache(Cache):
         super().__init__(isPrivate=isPrivate)
         self._cacheDirectory = cacheDirectory
 
+    @typing.override
     async def set(self, key: str, value: str, expirySeconds: float) -> bool:
         cacheFileDirectory = os.path.join(self._cacheDirectory, key)
         contentFilePath = os.path.join(cacheFileDirectory, 'content.txt')
@@ -54,6 +56,7 @@ class FileCache(Cache):
             return None
         return await file_util.read_file(filePath=contentFilePath)
 
+    @typing.override
     async def get(self, key: str) -> str | None:
         # NOTE(krishan711): another task can expire the entry and remove its files between any two steps of the read, which is a miss
         try:
@@ -61,6 +64,7 @@ class FileCache(Cache):
         except FileNotFoundError:
             return None
 
+    @typing.override
     async def delete(self, key: str) -> bool:
         # NOTE(krishan711): we only delete content file for speed
         cacheFileDirectory = os.path.join(self._cacheDirectory, key)
@@ -70,5 +74,6 @@ class FileCache(Cache):
             await file_util.remove_file(filePath=contentFilePath)
         return fileExists
 
+    @typing.override
     def can_store_complex_objects(self) -> bool:
         return False

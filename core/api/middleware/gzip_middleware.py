@@ -1,3 +1,4 @@
+import typing
 from collections.abc import Collection
 
 from starlette.middleware import gzip
@@ -14,6 +15,7 @@ class GZipMiddleware(gzip.GZipMiddleware):
         self.excludedPaths = frozenset(excludedPaths)
         self.excludedPathSuffixes = tuple(excludedPathSuffixes)
 
+    @typing.override
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope['type'] == 'http' and (scope['path'] in self.excludedPaths or scope['path'].endswith(self.excludedPathSuffixes)):
             await self.app(scope, receive, send)

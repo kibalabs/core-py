@@ -15,6 +15,7 @@ type JsonList = list['Json']
 class Undefined(enum.Enum):
     UNDEFINED = 'UNDEFINED'
 
+    @typing.override
     def __repr__(self) -> str:
         return 'UNDEFINED'
 

@@ -1,4 +1,5 @@
 import contextvars
+import typing
 
 
 class ValueHolder[T]:
@@ -26,6 +27,7 @@ class ContextSettableValueHolder[T](ValueHolder[T]):
     def set_value(self, value: T) -> None:
         self._valueContext.set(value)
 
+    @typing.override
     def get_value(self) -> T:
         try:
             return self._valueContext.get()
@@ -40,6 +42,7 @@ class RequestIdHolder(ContextSettableValueHolder[str | None]):
         self.separator = separator
         self._requestCounterContext = contextvars.ContextVar[int]('_requestCounterContext')
 
+    @typing.override
     def set_value(self, value: str | None) -> None:
         super().set_value(value=value)
         self._requestCounterContext.set(0)

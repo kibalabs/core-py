@@ -16,6 +16,7 @@ from typing import TextIO
 from typing import TypedDict
 from typing import Union
 from typing import Unpack
+from typing import override
 
 from core.exceptions import KibaException
 from core.util import json_util
@@ -84,17 +85,20 @@ class KibaLoggingFormatter(Formatter):
         self.environment = environment
         self.requestIdHolder = requestIdHolder
 
+    @override
     def format(self, record: LogRecord) -> str:
         record.pathname = re.sub(os.getcwd() + '.', '', record.pathname).replace('/', '.')
         record.requestId = self.requestIdHolder.get_value() if self.requestIdHolder is not None else ''
         return super().format(record=record)
 
-    def formatTime(self, record: LogRecord, datefmt: str | None = None) -> str:  # noqa: N802
+    @override
+    def formatTime(self, record: LogRecord, datefmt: str | None = None) -> str:
         logDate = datetime.datetime.fromtimestamp(record.created, tz=datetime.UTC)
         return logDate.strftime(datefmt or '%Y-%m-%dT%H:%M:%S.%f')
 
 
 class KibaJsonLoggingFormatter(KibaLoggingFormatter):
+    @override
     def format(self, record: LogRecord) -> str:
         message = self.formatException(record.exc_info) if record.exc_info else str(record.msg)
         recordDict: dict[str, Union[str, int, float, bool, None]] = {

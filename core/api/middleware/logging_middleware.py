@@ -34,6 +34,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         super().__init__(app=app)
         self.requestIdHolder = requestIdHolder
 
+    @typing.override
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         requestId = str(uuid.uuid4()).replace('-', '')
         if self.requestIdHolder:

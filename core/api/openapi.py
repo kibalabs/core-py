@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from typing import Protocol
 from typing import cast
+from typing import override
 
 from pydantic import BaseModel
 from starlette.requests import Request
@@ -123,6 +124,7 @@ class OpenApiSchemaGenerator(SchemaGenerator):
         self.tagOrder = {tag.name: index for index, tag in enumerate(tags)}
         self.extensions = extensions
 
+    @override
     def get_schema(self, routes: list[BaseRoute]) -> dict[str, object]:
         document: dict[str, object] = {
             'openapi': '3.0.3',

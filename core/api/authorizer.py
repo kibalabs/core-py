@@ -114,6 +114,7 @@ class StaticTokenAuthorizer(TokenAuthorizer):
     def __init__(self, token: str) -> None:
         self._token = token
 
+    @typing.override
     async def validate_token(self, token: str) -> None:
         if not hmac.compare_digest(token, self._token):
             raise ForbiddenException(message='AUTH_INVALID')
