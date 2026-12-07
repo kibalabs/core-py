@@ -16,5 +16,5 @@ class KibaApiRequest[ApiRequestDataType: BaseModel](Request):
     originIp: str | None = None
 
 
-# NOTE(krishan711): handlers are coroutines returning a response or async generators yielding responses, wrapping decorators (auth, rate limits) are coroutines returning either
-type KibaApiRouteHandler[ApiRequest: BaseModel, ApiResponse: BaseModel] = Callable[[KibaApiRequest[ApiRequest]], Awaitable[ApiResponse | AsyncIterator[ApiResponse]] | AsyncIterator[ApiResponse]]
+# NOTE(krishan711): handlers are coroutines returning a response or async generators yielding responses
+type KibaApiRouteHandler[ApiRequest: BaseModel, ApiResponse: BaseModel] = Callable[[KibaApiRequest[ApiRequest]], Awaitable[ApiResponse] | AsyncIterator[ApiResponse]]

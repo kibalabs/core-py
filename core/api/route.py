@@ -1,6 +1,6 @@
 import functools
 import typing
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterable
 from collections.abc import Mapping
 
 from pydantic import BaseModel
@@ -20,20 +20,20 @@ from core.api.route_metadata import update_route_metadata
 from core.api.streaming_json_route import streaming_json_route
 
 
-def _authorize_route[ApiRequest: BaseModel, ApiResponse: BaseModel](
+def _authorize_route[Handler: KibaApiRouteHandler](
     authResolver: RouteAuthResolver,
     auth: str,
-) -> typing.Callable[[KibaApiRouteHandler[ApiRequest, ApiResponse]], KibaApiRouteHandler[ApiRequest, ApiResponse]]:
-    def decorator(func: KibaApiRouteHandler[ApiRequest, ApiResponse]) -> KibaApiRouteHandler[ApiRequest, ApiResponse]:
+) -> typing.Callable[[Handler], Handler]:
+    def decorator(func: Handler) -> Handler:
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> ApiResponse | AsyncIterator[ApiResponse]:
+        async def async_wrapper(request: KibaApiRequest[BaseModel]) -> object:
             await authResolver.authorize_route(auth=auth, request=request)
             result = func(request)
-            if isinstance(result, AsyncIterator):
+            if isinstance(result, AsyncIterable):
                 return result
             return await result
 
-        return async_wrapper
+        return typing.cast(Handler, async_wrapper)
 
     return decorator
 

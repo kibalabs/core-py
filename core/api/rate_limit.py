@@ -1,7 +1,7 @@
 import functools
 import time
 import typing
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterable
 
 from pydantic import BaseModel
 
@@ -96,32 +96,32 @@ def check_rate_limit[ApiRequest: BaseModel](*, request: KibaApiRequest[ApiReques
         windowStates[window.label].count += 1
 
 
-def rate_limit[ApiRequest: BaseModel, ApiResponse: BaseModel](
+def rate_limit[Handler: KibaApiRouteHandler](
     rateLimit: RateLimitConfig,
     exemptionResolver: RateLimitExemptionResolver | None = None,
-) -> typing.Callable[[KibaApiRouteHandler[ApiRequest, ApiResponse]], KibaApiRouteHandler[ApiRequest, ApiResponse]]:
+) -> typing.Callable[[Handler], Handler]:
     exemption = rateLimit.get('exemption')
     if exemption is not None and exemptionResolver is None:
         raise ValueError(f'Rate limit exemption {exemption} requires an exemptionResolver')
 
-    async def is_exempt(request: KibaApiRequest[ApiRequest]) -> bool:
+    async def is_exempt(request: KibaApiRequest[BaseModel]) -> bool:
         if exemption is None or exemptionResolver is None:
             return False
         return await exemptionResolver.is_rate_limit_exempt(exemption=exemption, request=request)
 
-    def decorator(func: KibaApiRouteHandler[ApiRequest, ApiResponse]) -> KibaApiRouteHandler[ApiRequest, ApiResponse]:
+    def decorator(func: Handler) -> Handler:
         update_route_metadata(func, {'rateLimit': rateLimit})
         routeKey = getattr(func, '__qualname__', type(func).__name__)
 
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> ApiResponse | AsyncIterator[ApiResponse]:
+        async def async_wrapper(request: KibaApiRequest[BaseModel]) -> object:
             if not await is_exempt(request=request):
                 check_rate_limit(request=request, routeKey=routeKey, rateLimit=rateLimit)
             result = func(request)
-            if isinstance(result, AsyncIterator):
+            if isinstance(result, AsyncIterable):
                 return result
             return await result
 
-        return async_wrapper
+        return typing.cast(Handler, async_wrapper)
 
     return decorator
