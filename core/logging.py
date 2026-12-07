@@ -216,12 +216,6 @@ DEBUG = logging.DEBUG
 ExcInfo = bool | BaseException | tuple[type[BaseException], BaseException, TracebackType | None] | tuple[None, None, None] | None
 
 
-class _LogRecordKwargs(TypedDict, total=False):
-    exc_info: ExcInfo
-    extra: Mapping[str, object] | None
-    stack_info: bool
-
-
 class LogKwargs(TypedDict, total=False):
     extra: Mapping[str, object] | None
     stack_info: bool
@@ -232,10 +226,10 @@ class LogWithExcInfoKwargs(LogKwargs, total=False):
     exc_info: ExcInfo
 
 
-def _log(level: int, msg: str, *args: object, stacklevel: int = 1, **kwargs: Unpack[_LogRecordKwargs]) -> None:
+def _log(level: int, msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     if ROOT_LOGGER.isEnabledFor(level=level):
         # NOTE(krishan711): +2 skips this function and the public wrapper (info, error, ...) so records point at the caller
-        ROOT_LOGGER._log(level=level, msg=msg, args=args, stacklevel=stacklevel + 2, **kwargs)  # noqa: SLF001
+        ROOT_LOGGER._log(level=level, msg=msg, args=args, exc_info=kwargs.get('exc_info'), extra=kwargs.get('extra'), stack_info=kwargs.get('stack_info', False), stacklevel=kwargs.get('stacklevel', 1) + 2)  # noqa: SLF001
 
 
 def critical(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
