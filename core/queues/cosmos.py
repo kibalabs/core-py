@@ -5,7 +5,6 @@ import hashlib
 import time
 import uuid
 from collections.abc import Sequence
-from typing import Any
 
 from azure.core import MatchConditions
 from azure.cosmos import exceptions as cosmos_exceptions
@@ -64,7 +63,7 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
         return None
 
     @staticmethod
-    def _item_body(message: Message, queueName: str, itemId: str, visibleDate: float, createdDate: float) -> dict[str, Any]:  # type: ignore[explicit-any]
+    def _item_body(message: Message, queueName: str, itemId: str, visibleDate: float, createdDate: float) -> dict[str, object]:
         return {
             'id': itemId,
             'itemType': 'message',
@@ -209,7 +208,7 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
     async def complete_message(self, message: CosmosMessage) -> None:
         await self._remove_message(itemId=message.id, etag=message.etag, deduplicationId=message.deduplicationId)
 
-    async def _reschedule_message(self, message: CosmosMessage, delaySeconds: float, extraOperations: list[dict[str, Any]]) -> None:  # type: ignore[explicit-any]
+    async def _reschedule_message(self, message: CosmosMessage, delaySeconds: float, extraOperations: list[dict[str, object]]) -> None:
         try:
             await self.container.patch_item(
                 item=message.id,

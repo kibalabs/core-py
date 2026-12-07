@@ -4,7 +4,6 @@ import asyncio
 import time
 import uuid
 from collections.abc import Sequence
-from typing import Any
 
 import sqlalchemy
 import sqlalchemy.exc
@@ -231,7 +230,7 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
     async def release_message(self, message: SqlMessage) -> None:
         await self._reschedule_message(message=message, delaySeconds=0, shouldCountAttempt=False)
 
-    async def _reschedule_message(self, message: SqlMessage, delaySeconds: float, shouldCountAttempt: bool, extraValues: dict[str, Any] | None = None) -> None:  # type: ignore[explicit-any]
+    async def _reschedule_message(self, message: SqlMessage, delaySeconds: float, shouldCountAttempt: bool, extraValues: dict[str, object] | None = None) -> None:
         values = {'status': MESSAGE_STATUS_PENDING, 'lockToken': None, 'visibleDate': self.database.now(seconds=delaySeconds), **(extraValues or {})}
         if shouldCountAttempt:
             values |= {'postCount': self.table.c.postCount + 1, 'postDate': self.database.now()}

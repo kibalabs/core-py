@@ -1,8 +1,10 @@
 import typing
+from collections.abc import Sequence
 
 import eth_utils
 from eth_abi.exceptions import DecodingError
 from eth_typing import ABI
+from eth_typing import ABIComponent
 from eth_typing import ABIFunction
 from eth_typing import HexStr
 from eth_utils import add_0x_prefix
@@ -14,7 +16,7 @@ from web3.types import ChecksumAddress
 
 from core.exceptions import BadRequestException
 
-DictStrAny = dict[str, typing.Any]  # type: ignore[explicit-any]
+DictStrAny = dict[str, object]
 
 BURN_ADDRESS = '0x0000000000000000000000000000000000000000'
 _w3 = Web3()
@@ -29,7 +31,7 @@ def normalize_address_checksum(value: str) -> ChecksumAddress:
     return Web3.to_checksum_address(addressBytes[-20:])
 
 
-def _convert_parameter_value(abiInput: typing.Any, value: typing.Any) -> typing.Any:  # type: ignore[explicit-any]
+def _convert_parameter_value(abiInput: ABIComponent, value: object) -> object:
     paramType = abiInput['type']
     if paramType == 'tuple' and 'components' in abiInput:
         return _convert_tuple_parameter_values(abiInputs=abiInput['components'], argumentValues=value)
@@ -43,7 +45,7 @@ def _convert_parameter_value(abiInput: typing.Any, value: typing.Any) -> typing.
     return value
 
 
-def _convert_tuple_parameter_values(abiInputs: list[typing.Any], argumentValues: typing.Any) -> typing.Any:  # type: ignore[explicit-any]
+def _convert_tuple_parameter_values(abiInputs: Sequence[ABIComponent], argumentValues: object) -> object:
     if isinstance(argumentValues, dict):
         convertedMap = {}
         for abiInput in abiInputs:
@@ -60,9 +62,9 @@ def _convert_tuple_parameter_values(abiInputs: list[typing.Any], argumentValues:
     return argumentValues
 
 
-def encode_transaction_data(  # type: ignore[explicit-any]
+def encode_transaction_data(
     functionAbi: ABIFunction,
-    arguments: dict[str, typing.Any] | None = None,
+    arguments: DictStrAny | None = None,
 ) -> HexStr:
     # NOTE(krishan711): web3py doesn't like hex strings for ints but coinbase rpc expects it :(
     if arguments is not None:
@@ -95,10 +97,10 @@ def find_abi_by_name_args(contractAbi: ABI, functionName: str, arguments: DictSt
     return functionAbi
 
 
-def encode_transaction_data_by_name(  # type: ignore[explicit-any]
+def encode_transaction_data_by_name(
     contractAbi: ABI,
     functionName: str,
-    arguments: dict[str, typing.Any] | None = None,
+    arguments: DictStrAny | None = None,
 ) -> HexStr:
     # NOTE(krishan711): web3py doesn't like hex strings for ints but coinbase rpc expects it :(
     functionAbi = find_abi_by_name_args(contractAbi=contractAbi, functionName=functionName, arguments=arguments)
@@ -118,7 +120,7 @@ def encode_transaction_data_by_name(  # type: ignore[explicit-any]
 
 
 # NOTE(krishan711): not sure how different this is from `encode_transaction_data`
-def encode_function_params(functionAbi: ABIFunction, arguments: list[typing.Any]) -> str:  # type: ignore[explicit-any]
+def encode_function_params(functionAbi: ABIFunction, arguments: list[object]) -> str:
     return add_0x_prefix(
         web3_encode_abi(
             w3=_w3,
@@ -128,7 +130,7 @@ def encode_function_params(functionAbi: ABIFunction, arguments: list[typing.Any]
     )
 
 
-def decode_function_result(functionAbi: ABIFunction, resultData: bytes) -> list[typing.Any]:  # type: ignore[explicit-any]
+def decode_function_result(functionAbi: ABIFunction, resultData: bytes) -> list[object]:
     if resultData == b'' or resultData.hex() == '0x':
         outputs = functionAbi.get('outputs', [])
         if len(outputs) == 0:

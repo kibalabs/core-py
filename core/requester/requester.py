@@ -7,7 +7,6 @@ from collections.abc import MutableMapping
 from collections.abc import Sequence
 from io import IOBase
 from typing import IO
-from typing import Any
 from typing import Union
 
 import httpx2 as httpx
@@ -130,7 +129,7 @@ class Requester:
                 # if requestHeaders.get('content-type') and requestHeaders.get('content-type').lower() == 'application/json':
                 content = json_util.dumps(contentDict).encode()
         files: list[tuple[str, HttpxFileTypes]] | None = None
-        innerData: dict[Any, Any] | None = None  # type: ignore[explicit-any]
+        innerData: dict[str, str] | None = None
         if formDataDict:
             if method == 'POST':
                 formDataDictCleaned: dict[str, str] = {}

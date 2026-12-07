@@ -1,6 +1,5 @@
 import dataclasses
 import datetime
-import typing
 import uuid
 from collections.abc import Sequence
 from enum import Enum
@@ -103,7 +102,7 @@ def uuid_from_value(value: uuid.UUID | str) -> uuid.UUID:
     return uuid.UUID(hex=value)
 
 
-def datetime_to_column_value(column: sqlalchemy.ColumnElement[typing.Any], dt: datetime.datetime) -> datetime.datetime:  # type: ignore[explicit-any]
+def datetime_to_column_value(column: sqlalchemy.ColumnElement[object], dt: datetime.datetime) -> datetime.datetime:
     # NOTE(krishan711): columns without a timezone store naive utc datetimes, columns with one store aware utc datetimes
     if getattr(column.type, 'timezone', False):
         return date_util.datetime_to_utc(dt=dt)

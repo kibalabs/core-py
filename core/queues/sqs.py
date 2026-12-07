@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import AsyncExitStack
 from typing import TYPE_CHECKING
-from typing import Any
 
 from aiobotocore.session import get_session as get_botocore_session
 from botocore.exceptions import ClientError
@@ -18,9 +17,9 @@ if TYPE_CHECKING:
     from types_aiobotocore_sqs.type_defs import MessageTypeDef as RawSqsMessageTypeDef
     from types_aiobotocore_sqs.type_defs import SendMessageBatchRequestEntryTypeDef
 else:
-    SQSClient = Any
-    SendMessageBatchRequestEntryTypeDef = Any
-    RawSqsMessageTypeDef = Any
+    SQSClient = object
+    SendMessageBatchRequestEntryTypeDef = object
+    RawSqsMessageTypeDef = object
 
 SQS_MAX_DELAY_SECONDS = 900
 SQS_LOST_LEASE_ERROR_CODES = {'ReceiptHandleIsInvalid', 'MessageNotInflight'}

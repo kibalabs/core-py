@@ -6,13 +6,16 @@ import re
 import sys
 from collections.abc import Callable
 from collections.abc import Collection
+from collections.abc import Mapping
 from logging import Formatter
 from logging import Logger
 from logging import LogRecord
+from types import TracebackType
 from typing import TYPE_CHECKING
-from typing import Any
 from typing import TextIO
+from typing import TypedDict
 from typing import Union
+from typing import Unpack
 
 from core.exceptions import KibaException
 from core.util import json_util
@@ -206,21 +209,40 @@ INFO = logging.INFO
 DEBUG = logging.DEBUG
 
 
-def _log(level: int, msg: str, *args: Any, stacklevel: int = 1, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+ExcInfo = bool | BaseException | tuple[type[BaseException], BaseException, TracebackType | None] | tuple[None, None, None] | None
+
+
+class _LogRecordKwargs(TypedDict, total=False):
+    exc_info: ExcInfo
+    extra: Mapping[str, object] | None
+    stack_info: bool
+
+
+class LogKwargs(TypedDict, total=False):
+    extra: Mapping[str, object] | None
+    stack_info: bool
+    stacklevel: int
+
+
+class LogWithExcInfoKwargs(LogKwargs, total=False):
+    exc_info: ExcInfo
+
+
+def _log(level: int, msg: str, *args: object, stacklevel: int = 1, **kwargs: Unpack[_LogRecordKwargs]) -> None:
     if ROOT_LOGGER.isEnabledFor(level=level):
         # NOTE(krishan711): +2 skips this function and the public wrapper (info, error, ...) so records point at the caller
         ROOT_LOGGER._log(level=level, msg=msg, args=args, stacklevel=stacklevel + 2, **kwargs)  # noqa: SLF001
 
 
-def critical(msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def critical(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     _log(CRITICAL, msg, *args, **kwargs)
 
 
-def error(msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def error(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     _log(ERROR, msg, *args, **kwargs)
 
 
-def exception(msg: Union[str, Exception], *args: Any, exc_info: bool = True, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def exception(msg: Union[str, Exception], *args: object, exc_info: bool = True, **kwargs: Unpack[LogKwargs]) -> None:
     if isinstance(msg, KibaException):
         resolvedMessage = msg.message or str(msg)
     elif isinstance(msg, Exception):
@@ -230,20 +252,19 @@ def exception(msg: Union[str, Exception], *args: Any, exc_info: bool = True, **k
     _log(ERROR, resolvedMessage, *args, exc_info=exc_info, **kwargs)
 
 
-def warning(msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def warning(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     _log(WARNING, msg, *args, **kwargs)
 
 
-def info(msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def info(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     _log(INFO, msg, *args, **kwargs)
 
 
-def debug(msg: str, *args: Any, **kwargs: Any) -> None:  # type: ignore[explicit-any]
+def debug(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> None:
     _log(DEBUG, msg, *args, **kwargs)
 
 
-def basicConfig(**kwargs: Any) -> None:  # type: ignore[explicit-any]  # noqa: N802  # noqa: B026
-    logging.basicConfig(**kwargs)
+basicConfig = logging.basicConfig
 
 
 def getLogger(name: str | None = None) -> Logger:  # noqa: N802

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from core import logging
 from core.api.api_request import KibaApiRequest
+from core.api.api_request import KibaApiRouteHandler
 from core.api.route_metadata import OpenApiSecurityScheme
 from core.api.route_metadata import update_route_metadata
 from core.exceptions import ForbiddenException
@@ -14,8 +15,6 @@ from core.exceptions import KibaException
 from core.exceptions import UnauthorizedException
 from core.http.basic_authentication import BasicAuthentication
 from core.http.jwt import Jwt
-
-_AnyReturn = typing.Awaitable[typing.Any] | AsyncIterator[typing.Any]  # type: ignore[explicit-any]
 
 
 class Authorizer:
@@ -43,21 +42,21 @@ async def authorize_bearer_jwt_request[ApiRequest: BaseModel](request: KibaApiRe
         raise ForbiddenException(message='AUTH_INVALID') from exception
 
 
-def authorize_bearer_jwt[ApiRequest: BaseModel](  # type: ignore[explicit-any]
+def authorize_bearer_jwt[ApiRequest: BaseModel, ApiResponse: BaseModel](
     authorizer: Authorizer,
     *,
     securityScheme: OpenApiSecurityScheme | None = None,
-) -> typing.Callable[[typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]], typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]]:
-    def decorator(func: typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]) -> typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]:  # type: ignore[explicit-any]
+) -> typing.Callable[[KibaApiRouteHandler[ApiRequest, ApiResponse]], KibaApiRouteHandler[ApiRequest, ApiResponse]]:
+    def decorator(func: KibaApiRouteHandler[ApiRequest, ApiResponse]) -> KibaApiRouteHandler[ApiRequest, ApiResponse]:
         if securityScheme is not None:
             update_route_metadata(func, {'security': [{securityScheme.name: []}]})
 
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> typing.Any:  # type: ignore[explicit-any, misc]
+        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> ApiResponse | AsyncIterator[ApiResponse]:
             request.authJwt = await authorize_bearer_jwt_request(request=request, authorizer=authorizer)
             result = func(request)
             # NOTE(krishan711): this is here to support streaming responses which return an async generator
-            if hasattr(result, '__aiter__'):
+            if isinstance(result, AsyncIterator):
                 return result
             return await result
 
@@ -83,21 +82,21 @@ async def get_basic_authentication_from_authorization_signature[ApiRequest: Base
     return BasicAuthentication(username=signerId, password=signatureString)
 
 
-def authorize_signature[ApiRequest: BaseModel](  # type: ignore[explicit-any]
+def authorize_signature[ApiRequest: BaseModel, ApiResponse: BaseModel](
     authorizer: SignatureAuthorizer,
     *,
     securityScheme: OpenApiSecurityScheme | None = None,
-) -> typing.Callable[[typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]], typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]]:
-    def decorator(func: typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]) -> typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]:  # type: ignore[explicit-any]
+) -> typing.Callable[[KibaApiRouteHandler[ApiRequest, ApiResponse]], KibaApiRouteHandler[ApiRequest, ApiResponse]]:
+    def decorator(func: KibaApiRouteHandler[ApiRequest, ApiResponse]) -> KibaApiRouteHandler[ApiRequest, ApiResponse]:
         if securityScheme is not None:
             update_route_metadata(func, {'security': [{securityScheme.name: []}]})
 
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> typing.Any:  # type: ignore[explicit-any, misc]
+        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> ApiResponse | AsyncIterator[ApiResponse]:
             request.authBasic = await get_basic_authentication_from_authorization_signature(request=request, authorizer=authorizer)
             result = func(request)
             # NOTE(krishan711): this is here to support streaming responses which return an async generator
-            if hasattr(result, '__aiter__'):
+            if isinstance(result, AsyncIterator):
                 return result
             return await result
 
@@ -150,21 +149,21 @@ async def authorize_static_header_request[ApiRequest: BaseModel](
         raise ForbiddenException(message='AUTH_INVALID')
 
 
-def authorize_token[ApiRequest: BaseModel](  # type: ignore[explicit-any]
+def authorize_token[ApiRequest: BaseModel, ApiResponse: BaseModel](
     authorizer: TokenAuthorizer,
     *,
     securityScheme: OpenApiSecurityScheme | None = None,
-) -> typing.Callable[[typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]], typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]]:
-    def decorator(func: typing.Callable[[KibaApiRequest[ApiRequest]], _AnyReturn]) -> typing.Callable[[KibaApiRequest[ApiRequest]], typing.Any]:  # type: ignore[explicit-any]
+) -> typing.Callable[[KibaApiRouteHandler[ApiRequest, ApiResponse]], KibaApiRouteHandler[ApiRequest, ApiResponse]]:
+    def decorator(func: KibaApiRouteHandler[ApiRequest, ApiResponse]) -> KibaApiRouteHandler[ApiRequest, ApiResponse]:
         if securityScheme is not None:
             update_route_metadata(func, {'security': [{securityScheme.name: []}]})
 
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> typing.Any:  # type: ignore[explicit-any, misc]
+        async def async_wrapper(request: KibaApiRequest[ApiRequest]) -> ApiResponse | AsyncIterator[ApiResponse]:
             await authorize_token_request(request=request, authorizer=authorizer)
             result = func(request)
             # NOTE(krishan711): this is here to support streaming responses which return an async generator
-            if hasattr(result, '__aiter__'):
+            if isinstance(result, AsyncIterator):
                 return result
             return await result
 
