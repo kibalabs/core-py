@@ -117,8 +117,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [PATCH] Fixed `FileCache.get` raising `FileNotFoundError` when another task expires the entry and removes its files during the read; it is now a miss
 
 ### Changed
-- [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type depends on data the type system can't see: decoded contract call results (`ListAny`), `RestEthClient.make_request` responses, untyped `Database.execute` results and `EntityRepository` value conversions
-- [MAJOR] Updated `DictStrAny` (`core.web3.eth_client`, `core.util.chain_util`), the type of contract call arguments such as `ContractCall.arguments`, to `dict[str, object]`
+- [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type depends on data the type system can't see: contract call arguments (`DictStrAny`) and decoded results (`ListAny`), `RestEthClient.make_request` responses, untyped `Database.execute` results and `EntityRepository` value conversions
 - [MINOR] Updated `RestEthClient.make_request` to take `params` as any `Sequence`
 - [MAJOR] Updated `EntityRepository._convert_value_from_db` and `_convert_value_to_db` to take `sqlalchemy.Column[object]` and `value: object`, so overrides have to accept any value
 - [MINOR] Updated `chain_util.find_abi_by_name_args`, `chain_util.encode_function_params` and `EthClientInterface.call_function`/`call_function_by_name` to accept any `Mapping`/`Sequence` of arguments
