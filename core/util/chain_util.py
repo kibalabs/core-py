@@ -16,6 +16,7 @@ from web3._utils.contracts import encode_transaction_data as web3_encode_transac
 from web3.types import ChecksumAddress
 
 from core.exceptions import BadRequestException
+from core.util.typing_util import UntypedValue
 
 DictStrAny = dict[str, object]
 
@@ -131,7 +132,7 @@ def encode_function_params(functionAbi: ABIFunction, arguments: Sequence[object]
     )
 
 
-def decode_function_result(functionAbi: ABIFunction, resultData: bytes) -> list[object]:
+def decode_function_result(functionAbi: ABIFunction, resultData: bytes) -> list[UntypedValue]:
     if resultData == b'' or resultData.hex() == '0x':
         outputs = functionAbi.get('outputs', [])
         if len(outputs) == 0:

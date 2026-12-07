@@ -19,6 +19,7 @@ from sqlalchemy.sql.selectable import TypedReturnsRows
 from core import logging
 from core.exceptions import InternalServerErrorException
 from core.util import json_util
+from core.util.typing_util import UntypedValue
 
 DatabaseConnection = AsyncConnection
 ResultType = TypeVarTuple('ResultType')
@@ -167,8 +168,8 @@ class Database:
     @typing.overload
     async def execute(self, query: TypedReturnsRows[*ResultType], connection: DatabaseConnection | None = None) -> Result[*ResultType]: ...
     @typing.overload
-    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[object, ...]]: ...
-    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[object, ...]]:
+    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]: ...
+    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]:
         if not self._engine:
             raise InternalServerErrorException(message='Connection has not been established. Please called collect() first.')
         if not connection:
@@ -178,4 +179,4 @@ class Database:
         async with self._get_connection_lock(connection=connection):
             if isinstance(query, UpdateBase):
                 self._connectionsWithWrites.add(connection)
-            return typing.cast(Result[*tuple[object, ...]], await connection.execute(statement=query))
+            return typing.cast(Result[*tuple[UntypedValue, ...]], await connection.execute(statement=query))

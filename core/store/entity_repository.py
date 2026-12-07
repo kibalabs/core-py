@@ -27,6 +27,7 @@ from core.store.retriever import datetime_to_column_value
 from core.store.retriever import get_field_filters_conditions
 from core.store.retriever import uuid_from_value
 from core.util import date_util
+from core.util.typing_util import UntypedValue
 
 EntityType = typing.TypeVar('EntityType', bound=BaseModel)
 UpsertUpdateWhere = typing.Callable[[ReadOnlyColumnCollection[str, KeyedColumnElement[object]]], sqlalchemy.ColumnElement[bool]]
@@ -54,7 +55,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
             raise KibaException(f'Failed to find id column for table: {table.name}')
 
     # NOTE(krishan711): the column's type decides the value's type, which can't be expressed statically, hence the casts
-    def _convert_value_from_db(self, column: sqlalchemy.Column[object], value: object) -> object:
+    def _convert_value_from_db(self, column: sqlalchemy.Column[object], value: object) -> UntypedValue:
         if value is None:
             return None
         if isinstance(column.type, sqlalchemy.Uuid):
@@ -63,7 +64,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
             return date_util.datetime_to_utc(dt=typing.cast(datetime.datetime, value))
         return value
 
-    def _convert_value_to_db(self, column: sqlalchemy.Column[object], value: object) -> object:
+    def _convert_value_to_db(self, column: sqlalchemy.Column[object], value: object) -> UntypedValue:
         if value is None:
             return None
         if isinstance(column.type, sqlalchemy.Uuid):
