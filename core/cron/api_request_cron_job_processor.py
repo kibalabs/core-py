@@ -1,4 +1,5 @@
 from typing import ClassVar
+from typing import override
 
 from core.cron.cron_job_processor import CronJobProcessor
 from core.cron.model import CronJob
@@ -16,6 +17,7 @@ class ApiRequestCronJob(CronJob):
     timeout: int | None = None
 
     @property
+    @override
     def query(self) -> dict[str, str]:
         if not isinstance(self.dataDict, dict):
             return {}
@@ -28,6 +30,7 @@ class ApiRequestCronJobProcessor(CronJobProcessor):
     def __init__(self, requester: Requester) -> None:
         self.requester = requester
 
+    @override
     async def process_job(self, job: CronJob) -> None:
         if not isinstance(job, ApiRequestCronJob):
             raise KibaException(message=f'{type(self).__name__} cannot process {type(job).__name__}')

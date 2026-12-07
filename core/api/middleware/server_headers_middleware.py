@@ -1,3 +1,5 @@
+import typing
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.requests import Request
@@ -12,6 +14,7 @@ class ServerHeadersMiddleware(BaseHTTPMiddleware):
         self.version = version
         self.environment = environment
 
+    @typing.override
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
         if self.name:

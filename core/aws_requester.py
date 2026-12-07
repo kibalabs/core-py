@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from collections.abc import MutableMapping
 from collections.abc import Sequence
 from typing import Union
+from typing import override
 from urllib import parse as urlparse
 
 from core.exceptions import InternalServerErrorException
@@ -42,6 +43,7 @@ class AwsRequester(Requester):
         key5 = self._sign(key=key4, message='aws4_request')
         return self._sign_hex(key=key5, message=stringToSign)
 
+    @override
     async def make_request(
         self,
         method: str,

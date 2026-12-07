@@ -1,3 +1,5 @@
+import typing
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.requests import ClientDisconnect
@@ -24,6 +26,7 @@ class ExceptionHandlingMiddleware(BaseHTTPMiddleware):
         response.headers.update(exception.outgoing_headers())
         return response
 
+    @typing.override
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         try:
             response = await call_next(request)

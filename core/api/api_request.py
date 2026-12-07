@@ -1,3 +1,7 @@
+from collections.abc import AsyncIterator
+from collections.abc import Awaitable
+from collections.abc import Callable
+
 from pydantic import BaseModel
 from starlette.requests import Request
 
@@ -10,3 +14,7 @@ class KibaApiRequest[ApiRequestDataType: BaseModel](Request):
     authJwt: Jwt | None = None
     authBasic: BasicAuthentication | None = None
     originIp: str | None = None
+
+
+# NOTE(krishan711): handlers are coroutines returning a response or async generators yielding responses
+type KibaApiRouteHandler[ApiRequest: BaseModel, ApiResponse: BaseModel] = Callable[[KibaApiRequest[ApiRequest]], Awaitable[ApiResponse] | AsyncIterator[ApiResponse]]

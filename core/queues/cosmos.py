@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import time
+import typing
 import uuid
 from collections.abc import Sequence
-from typing import Any
 
 from azure.core import MatchConditions
 from azure.cosmos import exceptions as cosmos_exceptions
@@ -55,16 +55,18 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
         self.maxAttempts = maxAttempts
         self.failureRetryDelaySeconds = failureRetryDelaySeconds
 
+    @typing.override
     async def connect(self) -> None:
         # The caller supplies a shared ContainerProxy and owns CosmosClient lifecycle.
         return None
 
+    @typing.override
     async def disconnect(self) -> None:
         # The caller supplies a shared ContainerProxy and owns CosmosClient lifecycle.
         return None
 
     @staticmethod
-    def _item_body(message: Message, queueName: str, itemId: str, visibleDate: float, createdDate: float) -> dict[str, Any]:  # type: ignore[explicit-any]
+    def _item_body(message: Message, queueName: str, itemId: str, visibleDate: float, createdDate: float) -> dict[str, object]:
         return {
             'id': itemId,
             'itemType': 'message',
@@ -80,9 +82,11 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
             'createdDate': createdDate,
         }
 
+    @typing.override
     async def send_message(self, message: Message, delaySeconds: int = 0) -> None:
         await self.send_messages(messages=[message], delaySeconds=delaySeconds)
 
+    @typing.override
     async def send_messages(self, messages: Sequence[Message], delaySeconds: int = 0) -> None:
         if not messages:
             return
@@ -118,10 +122,12 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
                 if exception.error_index != 0 or exception.status_code != 409:  # noqa: PLR2004
                     raise
 
+    @typing.override
     async def get_message(self, expectedProcessingSeconds: int = 300, longPollSeconds: int = 0) -> CosmosMessage | None:
         messages = await self.get_messages(limit=1, expectedProcessingSeconds=expectedProcessingSeconds, longPollSeconds=longPollSeconds)
         return messages[0] if messages else None
 
+    @typing.override
     async def get_messages(self, limit: int = 1, expectedProcessingSeconds: int = 300, longPollSeconds: int = 0) -> list[CosmosMessage]:
         if limit <= 0:
             return []
@@ -206,10 +212,11 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
             if exception.status_code != 412:  # noqa: PLR2004
                 raise
 
+    @typing.override
     async def complete_message(self, message: CosmosMessage) -> None:
         await self._remove_message(itemId=message.id, etag=message.etag, deduplicationId=message.deduplicationId)
 
-    async def _reschedule_message(self, message: CosmosMessage, delaySeconds: float, extraOperations: list[dict[str, Any]]) -> None:  # type: ignore[explicit-any]
+    async def _reschedule_message(self, message: CosmosMessage, delaySeconds: float, extraOperations: list[dict[str, object]]) -> None:
         try:
             await self.container.patch_item(
                 item=message.id,
@@ -229,9 +236,11 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
             if exception.status_code != 412:  # noqa: PLR2004
                 raise
 
+    @typing.override
     async def retry_message(self, message: CosmosMessage, delaySeconds: int = 0) -> None:
         await self._reschedule_message(message=message, delaySeconds=delaySeconds, extraOperations=[])
 
+    @typing.override
     async def fail_message(self, message: CosmosMessage, errorMessage: str | None) -> bool:
         postCount = message.postCount or 0
         if postCount >= self.maxAttempts:
@@ -241,6 +250,7 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
         await self._reschedule_message(message=message, delaySeconds=self.failureRetryDelaySeconds * postCount, extraOperations=[{'op': 'set', 'path': '/lastError', 'value': errorMessage}])
         return True
 
+    @typing.override
     async def extend_message_lease(self, message: CosmosMessage, expectedProcessingSeconds: int) -> bool:
         try:
             updatedItem = await self.container.patch_item(
@@ -258,6 +268,7 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
         message.etag = str(updatedItem['_etag'])
         return True
 
+    @typing.override
     async def release_message(self, message: CosmosMessage) -> None:
         try:
             await self.container.patch_item(
@@ -275,10 +286,12 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
             if exception.status_code not in {404, 412}:
                 raise
 
+    @typing.override
     async def delete_expired_messages(self) -> int:
         # NOTE(krishan711): cosmos keeps no message history, completed messages are removed straight away
         return 0
 
+    @typing.override
     async def get_message_count(self) -> int:
         counts = self.container.query_items(
             query='SELECT COUNT(1) AS messageCount FROM c WHERE c.itemType = @itemType AND c.queueName = @queueName AND c.visibleDate <= @now',
@@ -291,6 +304,7 @@ class CosmosMessageQueue(MessageQueue[CosmosMessage]):
         )
         return sum([int(item['messageCount']) async for item in counts])
 
+    @typing.override
     async def get_inflight_message_count(self) -> int:
         counts = self.container.query_items(
             query='SELECT COUNT(1) AS messageCount FROM c WHERE c.itemType = @itemType AND c.queueName = @queueName AND c.leaseId != null AND c.visibleDate > @now',

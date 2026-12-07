@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import time
+import typing
 import uuid
 from collections.abc import Sequence
-from typing import Any
 
 import sqlalchemy
 import sqlalchemy.exc
@@ -97,9 +97,11 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
         self.retentionSeconds = retentionSeconds
         self.owner = owner or process_util.get_process_name()
 
+    @typing.override
     async def connect(self) -> None:
         pass
 
+    @typing.override
     async def disconnect(self) -> None:
         pass
 
@@ -110,9 +112,11 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
             return sqlalchemy_sqlite.insert(self.table)
         raise InternalServerErrorException(message=f'SqlMessageQueue does not support dialect: {dialectName}')
 
+    @typing.override
     async def send_message(self, message: Message, delaySeconds: int = 0, priority: int = 0) -> None:
         await self.send_messages(messages=[message], delaySeconds=delaySeconds, priority=priority)
 
+    @typing.override
     async def send_messages(self, messages: Sequence[Message], delaySeconds: int = 0, priority: int = 0) -> None:
         if not messages:
             return
@@ -151,10 +155,12 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
             )
             await self.database.execute(query=upsertQuery, connection=connection)
 
+    @typing.override
     async def get_message(self, expectedProcessingSeconds: int = 300, longPollSeconds: int = 0) -> SqlMessage | None:
         messages = await self.get_messages(limit=1, expectedProcessingSeconds=expectedProcessingSeconds, longPollSeconds=longPollSeconds)
         return messages[0] if messages else None
 
+    @typing.override
     async def get_messages(self, limit: int = 1, expectedProcessingSeconds: int = 300, longPollSeconds: int = 0) -> list[SqlMessage]:
         deadline = time.monotonic() + longPollSeconds
         while True:
@@ -204,20 +210,24 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
     def _owned_update(self, message: SqlMessage) -> sqlalchemy.Update:
         return sqlalchemy.update(self.table).where(self.table.c.id == message.id).where(self.table.c.lockToken == message.lockToken).where(self.table.c.status == MESSAGE_STATUS_RUNNING)
 
+    @typing.override
     async def complete_message(self, message: SqlMessage) -> None:
         async with self.database.create_transaction() as connection:
             query = self._owned_update(message=message).values(status=MESSAGE_STATUS_SUCCEEDED, lockToken=None, completedDate=self.database.now())
             await self.database.execute(query=query, connection=connection)
 
+    @typing.override
     async def extend_message_lease(self, message: SqlMessage, expectedProcessingSeconds: int) -> bool:
         async with self.database.create_transaction() as connection:
             query = self._owned_update(message=message).values(visibleDate=self.database.now(seconds=expectedProcessingSeconds)).returning(self.table.c.id)
             result = await self.database.execute(query=query, connection=connection)
             return result.first() is not None
 
+    @typing.override
     async def retry_message(self, message: SqlMessage, delaySeconds: int = 0) -> None:
         await self._reschedule_message(message=message, delaySeconds=delaySeconds, shouldCountAttempt=True)
 
+    @typing.override
     async def fail_message(self, message: SqlMessage, errorMessage: str | None) -> bool:
         postCount = message.postCount or 0
         if postCount >= self.maxAttempts:
@@ -228,10 +238,11 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
         await self._reschedule_message(message=message, delaySeconds=self.failureRetryDelaySeconds * postCount, shouldCountAttempt=True, extraValues={'lastError': errorMessage})
         return True
 
+    @typing.override
     async def release_message(self, message: SqlMessage) -> None:
         await self._reschedule_message(message=message, delaySeconds=0, shouldCountAttempt=False)
 
-    async def _reschedule_message(self, message: SqlMessage, delaySeconds: float, shouldCountAttempt: bool, extraValues: dict[str, Any] | None = None) -> None:  # type: ignore[explicit-any]
+    async def _reschedule_message(self, message: SqlMessage, delaySeconds: float, shouldCountAttempt: bool, extraValues: dict[str, object] | None = None) -> None:
         values = {'status': MESSAGE_STATUS_PENDING, 'lockToken': None, 'visibleDate': self.database.now(seconds=delaySeconds), **(extraValues or {})}
         if shouldCountAttempt:
             values |= {'postCount': self.table.c.postCount + 1, 'postDate': self.database.now()}
@@ -255,6 +266,7 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
                 query = self._owned_update(message=message).values(status=MESSAGE_STATUS_DEDUPLICATED, lockToken=None, completedDate=self.database.now())
                 await self.database.execute(query=query, connection=connection)
 
+    @typing.override
     async def delete_expired_messages(self) -> int:
         async with self.database.create_transaction() as connection:
             query = (
@@ -267,6 +279,7 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
             result = await self.database.execute(query=query, connection=connection)
             return len(result.all())
 
+    @typing.override
     async def get_message_count(self) -> int:
         countQuery = (
             sqlalchemy.select(sqlalchemy.func.count())
@@ -279,6 +292,7 @@ class SqlMessageQueue(MessageQueue[SqlMessage]):
             result = await self.database.execute(query=countQuery, connection=connection)
         return int(result.scalar_one())
 
+    @typing.override
     async def get_inflight_message_count(self) -> int:
         countQuery = sqlalchemy.select(sqlalchemy.func.count()).select_from(self.table).where(self.table.c.queueName == self.queueName).where(self.table.c.status == MESSAGE_STATUS_RUNNING).where(self.table.c.visibleDate > self.database.now())
         async with self.database.create_transaction() as connection:

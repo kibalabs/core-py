@@ -49,5 +49,6 @@ class MessageContent(BaseModel):
 
 
 class NonDeduplicatedMessageContent(MessageContent):
+    @typing.override
     def get_deduplication_id(self) -> str | None:
         return None

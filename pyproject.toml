@@ -13,11 +13,11 @@ dependencies = [
 [project.optional-dependencies]
 api = [
     "fastapi>=0.165.0",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 core-api = [
     "starlette>=1.10.0",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.55.0",
     "python-multipart>=0.0.34",
 ]
 storage = [
@@ -60,7 +60,7 @@ types = [
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.1.11.dev31",
+    "kiba-build==0.1.11.dev35",
 ]
 
 [project.urls]

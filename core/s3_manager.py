@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from contextlib import AsyncExitStack
 from string import ascii_letters
 from typing import TYPE_CHECKING
-from typing import Any
 
 from aiobotocore.session import get_session as get_botocore_session
 from botocore.exceptions import ClientError
@@ -21,7 +20,7 @@ from core.util import file_util
 if TYPE_CHECKING:
     from types_aiobotocore_s3 import S3Client
 else:
-    S3Client = Any
+    S3Client = object
 
 
 @dataclasses.dataclass

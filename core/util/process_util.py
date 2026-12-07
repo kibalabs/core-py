@@ -1,6 +1,7 @@
 import os
 import re
 import socket
+import typing
 
 DOCKERENV_PATH = '/.dockerenv'
 MOUNTINFO_PATH = '/proc/self/mountinfo'
@@ -18,7 +19,8 @@ def get_docker_container_id() -> str:
     except OSError:
         match = None
     # NOTE(krishan711): docker sets the hostname to the short container id unless --hostname is passed
-    return match.group(1)[:12] if match else socket.gethostname()
+    # NOTE(krishan711): typeshed types groups as possibly missing, but group 1 is always part of a match
+    return typing.cast(str, match.group(1))[:12] if match else socket.gethostname()
 
 
 def get_process_name(containerName: str | None = None) -> str:

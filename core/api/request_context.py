@@ -38,8 +38,8 @@ class RequestContextHolder[RequestContextType: RequestContext]:
             self._valueContext.reset(token)
 
 
-class RequestContextMiddleware:
-    def __init__(self, app: ASGIApp, requestContextHolder: RequestContextHolder[typing.Any], requestContextFactory: Callable[[Scope], RequestContext]) -> None:  # type: ignore[explicit-any]
+class RequestContextMiddleware[RequestContextType: RequestContext]:
+    def __init__(self, app: ASGIApp, requestContextHolder: RequestContextHolder[RequestContextType], requestContextFactory: Callable[[Scope], RequestContextType]) -> None:
         self.app = app
         self.requestContextHolder = requestContextHolder
         self.requestContextFactory = requestContextFactory

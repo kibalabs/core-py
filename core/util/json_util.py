@@ -1,5 +1,4 @@
 import typing
-from typing import Any
 
 import orjson
 import pydantic_core
@@ -20,7 +19,7 @@ class JsonEncodeException(KibaException):
 _HAS_LOGGED_FOR_SERIALIZATION_ERROR = False
 
 
-def dumpb(obj: Any) -> bytes:  # type: ignore[explicit-any]
+def dumpb(obj: object) -> bytes:
     global _HAS_LOGGED_FOR_SERIALIZATION_ERROR  # noqa: PLW0603
     try:
         # NOTE(krishan711): Keep UTC datetime output aligned with pydantic's ISO 8601 format.
@@ -36,7 +35,7 @@ def dumpb(obj: Any) -> bytes:  # type: ignore[explicit-any]
         raise JsonEncodeException(message=str(exception)) from exception
 
 
-def dumps(obj: Any) -> str:  # type: ignore[explicit-any]
+def dumps(obj: object) -> str:
     return dumpb(obj=obj).decode('utf-8')
 
 

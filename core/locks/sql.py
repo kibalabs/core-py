@@ -1,5 +1,6 @@
 import asyncio
 import time
+import typing
 import uuid
 
 import sqlalchemy
@@ -38,12 +39,15 @@ class SqlLock(Lock):
         self.pollIntervalSeconds = pollIntervalSeconds
         self.owner = owner or process_util.get_process_name()
 
+    @typing.override
     async def connect(self) -> None:
         pass
 
+    @typing.override
     async def disconnect(self) -> None:
         pass
 
+    @typing.override
     async def acquire(self, name: str, ttlSeconds: int = 60, maxWaitSeconds: float = 0) -> LockLease:
         deadline = time.monotonic() + maxWaitSeconds
         while True:
@@ -55,11 +59,13 @@ class SqlLock(Lock):
                 raise LockedException(message=f'LOCK_HELD: {name} by {owner}')
             await asyncio.sleep(min(self.pollIntervalSeconds, max(deadline - time.monotonic(), 0)))
 
+    @typing.override
     async def get_owner(self, name: str) -> str | None:
         async with self.database.create_transaction() as connection:
             query = sqlalchemy.select(self.table.c.owner).where(self.table.c.name == name).where(self.table.c.expiryDate > self.database.now())
             result = await self.database.execute(query=query, connection=connection)
-            return result.scalar_one_or_none()
+            # NOTE(krishan711): the table's columns are untyped, owner is a string column
+            return typing.cast(str | None, result.scalar_one_or_none())
 
     def _create_insert(self, dialectName: str) -> sqlalchemy_psql.Insert | sqlalchemy_sqlite.Insert:
         if dialectName == 'postgresql':
@@ -82,6 +88,7 @@ class SqlLock(Lock):
             isAcquired = result.first() is not None
         return lease if isAcquired else None
 
+    @typing.override
     async def extend(self, lease: LockLease, ttlSeconds: int = 60) -> bool:
         newExpiryDate = date_util.datetime_from_now(seconds=ttlSeconds)
         async with self.database.create_transaction() as connection:
@@ -99,6 +106,7 @@ class SqlLock(Lock):
             lease.expiryDate = newExpiryDate
         return isExtended
 
+    @typing.override
     async def release(self, lease: LockLease) -> None:
         async with self.database.create_transaction() as connection:
             deleteQuery = sqlalchemy.delete(self.table).where(self.table.c.name == lease.name).where(self.table.c.lockToken == lease.token)

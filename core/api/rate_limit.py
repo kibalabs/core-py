@@ -1,15 +1,17 @@
 import functools
 import time
 import typing
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterable
+
+from pydantic import BaseModel
 
 from core.api.api_request import KibaApiRequest
+from core.api.api_request import KibaApiRouteHandler
 from core.api.route_metadata import RateLimitConfig
 from core.api.route_metadata import update_route_metadata
 from core.exceptions import InternalServerErrorException
 from core.exceptions import TooManyRequestsException
 
-_AnyReturn = typing.Awaitable[typing.Any] | AsyncIterator[typing.Any]  # type: ignore[explicit-any]
 _SWEEP_INTERVAL = 1000
 _MAX_ENTRY_AGE_SECONDS = 25 * 60 * 60
 
@@ -21,7 +23,7 @@ class _WindowConfig(typing.NamedTuple):
 
 
 class RateLimitExemptionResolver(typing.Protocol):
-    async def is_rate_limit_exempt(self, *, exemption: str, request: KibaApiRequest[typing.Any]) -> bool: ...  # type: ignore[explicit-any]
+    async def is_rate_limit_exempt[ApiRequest: BaseModel](self, *, exemption: str, request: KibaApiRequest[ApiRequest]) -> bool: ...
 
 
 class _WindowState:
@@ -36,7 +38,7 @@ _store: dict[str, dict[str, _WindowState]] = {}
 _checkCount = 0
 
 
-def _resolve_user_identity(request: KibaApiRequest[typing.Any]) -> str:  # type: ignore[explicit-any]
+def _resolve_user_identity[ApiRequest: BaseModel](request: KibaApiRequest[ApiRequest]) -> str:
     if request.authBasic is not None:
         return request.authBasic.username
     if request.authJwt is not None:
@@ -46,7 +48,7 @@ def _resolve_user_identity(request: KibaApiRequest[typing.Any]) -> str:  # type:
     raise InternalServerErrorException(message='rate_limit(keyBy="user") requires an auth decorator to run first')
 
 
-def _resolve_ip_identity(request: KibaApiRequest[typing.Any]) -> str:  # type: ignore[explicit-any]
+def _resolve_ip_identity[ApiRequest: BaseModel](request: KibaApiRequest[ApiRequest]) -> str:
     if request.originIp is None:
         raise InternalServerErrorException(message='rate_limit(keyBy="ip") requires OriginIpMiddleware to be installed')
     return request.originIp
@@ -58,7 +60,7 @@ def _sweep_expired_entries(now: float) -> None:
         del _store[storeKey]
 
 
-def check_rate_limit(*, request: KibaApiRequest[typing.Any], routeKey: str, rateLimit: RateLimitConfig) -> None:  # type: ignore[explicit-any]
+def check_rate_limit[ApiRequest: BaseModel](*, request: KibaApiRequest[ApiRequest], routeKey: str, rateLimit: RateLimitConfig) -> None:
     windows: list[_WindowConfig] = []
     if 'perMinute' in rateLimit:
         windows.append(_WindowConfig(label='perMinute', limit=rateLimit['perMinute'], windowSeconds=60))
@@ -94,32 +96,32 @@ def check_rate_limit(*, request: KibaApiRequest[typing.Any], routeKey: str, rate
         windowStates[window.label].count += 1
 
 
-def rate_limit(  # type: ignore[explicit-any]
+def rate_limit[Handler: KibaApiRouteHandler](
     rateLimit: RateLimitConfig,
     exemptionResolver: RateLimitExemptionResolver | None = None,
-) -> typing.Callable[[typing.Callable[[KibaApiRequest[typing.Any]], _AnyReturn]], typing.Callable[[KibaApiRequest[typing.Any]], typing.Any]]:
+) -> typing.Callable[[Handler], Handler]:
     exemption = rateLimit.get('exemption')
     if exemption is not None and exemptionResolver is None:
         raise ValueError(f'Rate limit exemption {exemption} requires an exemptionResolver')
 
-    async def is_exempt(request: KibaApiRequest[typing.Any]) -> bool:  # type: ignore[explicit-any]
+    async def is_exempt(request: KibaApiRequest[BaseModel]) -> bool:
         if exemption is None or exemptionResolver is None:
             return False
         return await exemptionResolver.is_rate_limit_exempt(exemption=exemption, request=request)
 
-    def decorator(func: typing.Callable[[KibaApiRequest[typing.Any]], _AnyReturn]) -> typing.Callable[[KibaApiRequest[typing.Any]], typing.Any]:  # type: ignore[explicit-any]
+    def decorator(func: Handler) -> Handler:
         update_route_metadata(func, {'rateLimit': rateLimit})
         routeKey = getattr(func, '__qualname__', type(func).__name__)
 
         @functools.wraps(func)
-        async def async_wrapper(request: KibaApiRequest[typing.Any]) -> typing.Any:  # type: ignore[explicit-any, misc]
+        async def async_wrapper(request: KibaApiRequest[BaseModel]) -> object:
             if not await is_exempt(request=request):
                 check_rate_limit(request=request, routeKey=routeKey, rateLimit=rateLimit)
             result = func(request)
-            if hasattr(result, '__aiter__'):
+            if isinstance(result, AsyncIterable):
                 return result
             return await result
 
-        return async_wrapper
+        return typing.cast(Handler, async_wrapper)
 
     return decorator

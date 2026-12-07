@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import time
+import typing
 import urllib.parse as urlparse
 from collections.abc import Sequence
 
@@ -49,7 +50,8 @@ class CronExecutor:
 
     def _build_trigger(self, job: CronJob) -> CronTrigger | IntervalTrigger:
         if job.crontab:
-            return CronTrigger.from_crontab(expr=job.crontab)
+            # NOTE(krishan711): apscheduler 3 is untyped, from_crontab returns a CronTrigger
+            return typing.cast(CronTrigger, CronTrigger.from_crontab(expr=job.crontab))
         return IntervalTrigger(weeks=job.weeks, days=job.days, hours=job.hours, minutes=job.minutes, seconds=job.seconds, jitter=job.jitter, start_date=INTERVAL_START_DATE)
 
     async def start(self) -> None:

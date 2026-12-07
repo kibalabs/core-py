@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import email.utils
+import typing
 from collections.abc import Mapping
 
 from core.util.typing_util import JsonObject
@@ -27,7 +28,8 @@ class KibaException(Exception):  # noqa: N818
 
     def outgoing_headers(self) -> Mapping[str, str]:
         # NOTE(krishan711): default has no extra headers; subclasses that need to set response headers (e.g. Retry-After, Location) should override
-        return {}
+        headers: dict[str, str] = {}
+        return headers
 
     def to_dict(self) -> JsonObject:
         return {
@@ -37,15 +39,19 @@ class KibaException(Exception):  # noqa: N818
             'statusCode': self.statusCode,
         }
 
+    @typing.override
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(statusCode={self.statusCode!r}, exceptionType={self.exceptionType!r}, message={self.message!r})'
 
+    @typing.override
     def __str__(self) -> str:
         return self.__repr__()
 
+    @typing.override
     def __eq__(self, other: object) -> bool:
         return isinstance(other, KibaException) and self.statusCode == other.statusCode and self.exceptionType == other.exceptionType
 
+    @typing.override
     def __hash__(self) -> int:
         return hash((self.statusCode, self.exceptionType))
 
@@ -226,12 +232,15 @@ class TooManyRequestsException(ClientException):
         return max(0, remainingSeconds)
 
     @classmethod
-    def from_headers(cls, message: str | None, statusCode: int, headers: Mapping[str, str]) -> TooManyRequestsException:  # noqa: ARG003
+    @typing.override
+    def from_headers(cls, message: str | None, statusCode: int, headers: Mapping[str, str]) -> TooManyRequestsException:
         return cls(message=message, retryAfterSeconds=cls._parse_retry_after_header(headers.get('Retry-After')))
 
+    @typing.override
     def outgoing_headers(self) -> Mapping[str, str]:
         if self.retryAfterSeconds is None:
-            return {}
+            headers: dict[str, str] = {}
+            return headers
         return {'Retry-After': str(self.retryAfterSeconds)}
 
 
@@ -430,6 +439,7 @@ class RedirectException(KibaException):
         self.location = location
         self.shouldAddCacheHeader = shouldAddCacheHeader
 
+    @typing.override
     def outgoing_headers(self) -> Mapping[str, str]:
         headers = {'Location': self.location}
         if self.shouldAddCacheHeader:

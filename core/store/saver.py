@@ -1,7 +1,6 @@
 import contextlib
 from collections.abc import AsyncGenerator
 from typing import TYPE_CHECKING
-from typing import Any
 
 from sqlalchemy.engine import Result
 from sqlalchemy.sql.selectable import TypedReturnsRows
@@ -18,12 +17,12 @@ if TYPE_CHECKING:
 
     WhereClause = _ColumnExpressionArgument[bool]
 else:
-    _DMLColumnArgument = Any
-    WhereClause = Any
+    _DMLColumnArgument = object
+    WhereClause = object
 
 
-CreateRecordValuesDict = dict[_DMLColumnArgument, Any]  # type: ignore[explicit-any]
-UpdateRecordValuesDict = dict[_DMLColumnArgument, Any]  # type: ignore[explicit-any]
+CreateRecordValuesDict = dict[_DMLColumnArgument, object]
+UpdateRecordValuesDict = dict[_DMLColumnArgument, object]
 
 
 class SavingException(InternalServerErrorException):

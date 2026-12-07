@@ -2,7 +2,9 @@ import asyncio
 import contextlib
 import contextvars
 import datetime
+import decimal
 import typing
+import uuid
 import weakref
 from collections.abc import AsyncGenerator
 from typing import TypeVarTuple
@@ -13,20 +15,21 @@ from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy.sql.base import ReadOnlyColumnCollection
 from sqlalchemy.sql.dml import UpdateBase
-from sqlalchemy.sql.elements import KeyedColumnElement
 from sqlalchemy.sql.selectable import TypedReturnsRows
 
 from core import logging
 from core.exceptions import InternalServerErrorException
 from core.util import json_util
+from core.util.typing_util import Json
+from core.util.typing_util import UntypedValue
 
 DatabaseConnection = AsyncConnection
 ResultType = TypeVarTuple('ResultType')
-# NOTE(krishan711): these spell out sqlalchemy 2.1's default column collections. mypy's disallow_any_explicit rejects bare Table / FromClause annotations because the defaults contain Any, but not uses of these aliases
-DatabaseTable = sqlalchemy.Table[ReadOnlyColumnCollection[str, sqlalchemy.Column[typing.Any]]]  # type: ignore[explicit-any]
-DatabaseFromClause = sqlalchemy.FromClause[ReadOnlyColumnCollection[str, KeyedColumnElement[typing.Any]]]  # type: ignore[explicit-any]
+DatabaseTable = sqlalchemy.Table
+DatabaseFromClause = sqlalchemy.FromClause
+# NOTE(krishan711): what columns read and write: json values (strings, numbers, booleans, None and JSON or ARRAY column contents), decimals, dates, datetimes and uuids
+type DatabaseValue = Json | decimal.Decimal | datetime.date | datetime.datetime | uuid.UUID
 
 
 class Database:
@@ -76,7 +79,8 @@ class Database:
     def now(self, seconds: float = 0) -> sqlalchemy.ColumnElement[datetime.datetime]:
         dialectName = self.get_dialect_name()
         if dialectName == 'postgresql':
-            return sqlalchemy.func.now() + datetime.timedelta(seconds=seconds)
+            # NOTE(krishan711): sqlalchemy types arithmetic on a datetime as Any, adding an interval keeps it a datetime
+            return typing.cast(sqlalchemy.ColumnElement[datetime.datetime], sqlalchemy.func.now() + datetime.timedelta(seconds=seconds))
         if dialectName == 'sqlite':
             return sqlalchemy.func.strftime('%Y-%m-%d %H:%M:%f', 'now', f'{seconds:+} seconds', type_=sqlalchemy.DateTime(timezone=True))
         raise InternalServerErrorException(message=f'Database.now does not support dialect: {dialectName}')
@@ -168,9 +172,10 @@ class Database:
 
     @typing.overload
     async def execute(self, query: TypedReturnsRows[*ResultType], connection: DatabaseConnection | None = None) -> Result[*ResultType]: ...
+    # NOTE(krishan711): rows of untyped statements are untyped, like sqlalchemy's own execute
     @typing.overload
-    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[typing.Any, ...]]: ...  # type: ignore[explicit-any]
-    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[typing.Any, ...]]:  # type: ignore[explicit-any]
+    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]: ...
+    async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]:
         if not self._engine:
             raise InternalServerErrorException(message='Connection has not been established. Please called collect() first.')
         if not connection:
@@ -180,4 +185,4 @@ class Database:
         async with self._get_connection_lock(connection=connection):
             if isinstance(query, UpdateBase):
                 self._connectionsWithWrites.add(connection)
-            return typing.cast(Result[*tuple[typing.Any, ...]], await connection.execute(statement=query))  # type: ignore[explicit-any]
+            return typing.cast(Result[*tuple[UntypedValue, ...]], await connection.execute(statement=query))

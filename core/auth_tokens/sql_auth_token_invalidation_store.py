@@ -1,4 +1,5 @@
 import datetime
+import typing
 
 import sqlalchemy
 from sqlalchemy.dialects import postgresql as sqlalchemy_psql
@@ -30,6 +31,7 @@ class SqlAuthTokenInvalidationStore(AuthTokenInvalidationStore):
         self.database = database
         self.table = table
 
+    @typing.override
     async def invalidate(self, key: str, lifetime: datetime.timedelta) -> bool:
         async with self.database.create_transaction() as connection:
             await self.database.execute(query=sqlalchemy.delete(self.table).where(self.table.c.expiryDate <= self.database.now()), connection=connection)
@@ -42,6 +44,7 @@ class SqlAuthTokenInvalidationStore(AuthTokenInvalidationStore):
             result = await self.database.execute(query=insertQuery, connection=connection)
             return result.first() is not None
 
+    @typing.override
     async def is_invalidated(self, key: str) -> bool:
         async with self.database.create_transaction() as connection:
             query = sqlalchemy.select(self.table.c.key).where(self.table.c.key == key).where(self.table.c.expiryDate > self.database.now())
