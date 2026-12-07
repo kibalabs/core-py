@@ -71,7 +71,7 @@ class Event(BaseModel):
 class UpperNameEntityRepository(EntityRepository[Item]):
     def _convert_value_to_db(self, column: sqlalchemy.Column[typing.Any], value: typing.Any | None) -> typing.Any | None:  # type: ignore[explicit-any]
         value = super()._convert_value_to_db(column=column, value=value)
-        if column.key == 'name' and value is not None:
+        if column.key == 'name' and isinstance(value, str):
             value = value.upper()
         return value
 

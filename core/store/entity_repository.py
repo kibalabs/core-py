@@ -19,6 +19,7 @@ from core.exceptions import NotFoundException
 from core.store.database import Database
 from core.store.database import DatabaseConnection
 from core.store.database import DatabaseTable
+from core.store.database import DatabaseValue
 from core.store.retriever import FieldFilter
 from core.store.retriever import Order
 from core.store.retriever import apply_field_filters
@@ -27,7 +28,7 @@ from core.store.retriever import datetime_to_column_value
 from core.store.retriever import get_field_filters_conditions
 from core.store.retriever import uuid_from_value
 from core.util import date_util
-from core.util.typing_util import UntypedValue
+from core.util.typing_util import JsonObject
 
 EntityType = typing.TypeVar('EntityType', bound=BaseModel)
 UpsertUpdateWhere = typing.Callable[[ReadOnlyColumnCollection[str, KeyedColumnElement[object]]], sqlalchemy.ColumnElement[bool]]
@@ -55,7 +56,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
             raise KibaException(f'Failed to find id column for table: {table.name}')
 
     # NOTE(krishan711): the column's type decides the value's type, which can't be expressed statically, hence the casts
-    def _convert_value_from_db(self, column: sqlalchemy.Column[object], value: object) -> UntypedValue:
+    def _convert_value_from_db(self, column: sqlalchemy.Column[object], value: DatabaseValue) -> DatabaseValue:
         if value is None:
             return None
         if isinstance(column.type, sqlalchemy.Uuid):
@@ -64,15 +65,18 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
             return date_util.datetime_to_utc(dt=typing.cast(datetime.datetime, value))
         return value
 
-    def _convert_value_to_db(self, column: sqlalchemy.Column[object], value: object) -> UntypedValue:
+    def _convert_value_to_db(self, column: sqlalchemy.Column[object], value: DatabaseValue | BaseModel) -> DatabaseValue:
         if value is None:
             return None
         if isinstance(column.type, sqlalchemy.Uuid):
             return uuid_from_value(value=typing.cast(uuid.UUID | str, value))
         if isinstance(column.type, sqlalchemy.DateTime):
             return datetime_to_column_value(column=column, dt=typing.cast(datetime.datetime, value))
-        if isinstance(column.type, sqlalchemy.JSON) and isinstance(value, BaseModel):
-            return value.model_dump()
+        if isinstance(value, BaseModel):
+            if not isinstance(column.type, sqlalchemy.JSON):
+                raise KibaException(f'Column {column.key} is not a JSON column so it can not store a {type(value).__name__}')
+            # NOTE(krishan711): pydantic types model_dump as dict[str, Any], its values are what the column's json serializer writes
+            return typing.cast(JsonObject, value.model_dump())
         return value
 
     def list_select_columns(self) -> list[sqlalchemy.ColumnElement[object]]:
@@ -82,7 +86,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
         # NOTE(krishan711): select() is typed by its fixed-arity overloads, which ty picks for unpacked columns, so this builds the Select it returns directly
         return Select(*self.list_select_columns())
 
-    def _get_field_values(self, row: RowMapping) -> dict[str, object]:
+    def _get_field_values(self, row: RowMapping) -> dict[str, DatabaseValue]:
         return {column.key: self._convert_value_from_db(column=column, value=row[column]) for column in self.table.columns}
 
     def from_row(self, row: RowMapping) -> EntityType:
@@ -97,7 +101,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
     def _get_column_names(self) -> str:
         return ', '.join(column.key for column in self.table.columns)
 
-    def _create_values(self, kwargs: Mapping[str, object], shouldAddCreatedDate: bool = False, shouldAddUpdatedDate: bool = False) -> dict[sqlalchemy.Column[object], object]:
+    def _create_values(self, kwargs: Mapping[str, DatabaseValue | BaseModel], shouldAddCreatedDate: bool = False, shouldAddUpdatedDate: bool = False) -> dict[sqlalchemy.Column[object], object]:
         currentDate = date_util.datetime_from_now()
         values: dict[sqlalchemy.Column[object], object] = {}
         # NOTE(krishan711): immutable tables (e.g. event logs) may have no `updatedDate` column, so this only stamps the
@@ -164,7 +168,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
             raise NotFoundException
         return self.from_row(row=row)
 
-    async def upsert_many(self, database: Database, constraintColumnNames: list[str], rowDicts: Sequence[Mapping[str, object]], connection: DatabaseConnection | None = None) -> list[EntityType]:
+    async def upsert_many(self, database: Database, constraintColumnNames: list[str], rowDicts: Sequence[Mapping[str, DatabaseValue | BaseModel]], connection: DatabaseConnection | None = None) -> list[EntityType]:
         if not rowDicts:
             return []
         insertValuesList = [self._create_values(kwargs=row, shouldAddUpdatedDate=True, shouldAddCreatedDate=True) for row in rowDicts]
@@ -204,7 +208,7 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
         entities = await self.list_many(database=database, fieldFilters=fieldFilters, orders=orders, limit=1, connection=connection)
         return entities[0] if entities else None
 
-    async def get(self, database: Database, idValue: object, connection: DatabaseConnection | None = None) -> EntityType:
+    async def get(self, database: Database, idValue: DatabaseValue, connection: DatabaseConnection | None = None) -> EntityType:
         query = self.build_select().where(self.idColumn == self._convert_value_to_db(column=self.idColumn, value=idValue))
         result = await database.execute(query=query, connection=connection)
         return self.force_from_result(result=result)

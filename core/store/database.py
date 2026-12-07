@@ -2,7 +2,9 @@ import asyncio
 import contextlib
 import contextvars
 import datetime
+import decimal
 import typing
+import uuid
 import weakref
 from collections.abc import AsyncGenerator
 from typing import TypeVarTuple
@@ -19,12 +21,15 @@ from sqlalchemy.sql.selectable import TypedReturnsRows
 from core import logging
 from core.exceptions import InternalServerErrorException
 from core.util import json_util
+from core.util.typing_util import Json
 from core.util.typing_util import UntypedValue
 
 DatabaseConnection = AsyncConnection
 ResultType = TypeVarTuple('ResultType')
 DatabaseTable = sqlalchemy.Table
 DatabaseFromClause = sqlalchemy.FromClause
+# NOTE(krishan711): what columns read and write: json values (strings, numbers, booleans, None and JSON or ARRAY column contents), decimals, dates, datetimes and uuids
+type DatabaseValue = Json | decimal.Decimal | datetime.date | datetime.datetime | uuid.UUID
 
 
 class Database:
@@ -167,6 +172,7 @@ class Database:
 
     @typing.overload
     async def execute(self, query: TypedReturnsRows[*ResultType], connection: DatabaseConnection | None = None) -> Result[*ResultType]: ...
+    # NOTE(krishan711): rows of untyped statements are untyped, like sqlalchemy's own execute
     @typing.overload
     async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]: ...
     async def execute(self, query: sqlalchemy.sql.Executable, connection: DatabaseConnection | None = None) -> Result[*tuple[UntypedValue, ...]]:
