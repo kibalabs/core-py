@@ -134,5 +134,5 @@ def decode_function_result(functionAbi: ABIFunction, resultData: bytes) -> list[
     try:
         outputData = _w3.codec.decode(types=outputTypes, data=bytes.fromhex(resultData.hex()))
     except DecodingError as exception:
-        raise BadRequestException(message=str(exception))
+        raise BadRequestException(message=str(exception)) from exception
     return list(outputData)

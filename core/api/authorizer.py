@@ -76,9 +76,9 @@ async def get_basic_authentication_from_authorization_signature[ApiRequest: Base
         signerId = await authorizer.retrieve_signature_signer(signatureString=signatureString)
     except UnauthorizedException:
         raise
-    except BaseException as exception:  # noqa: BLE001
+    except BaseException as exception:
         logging.exception(exception)  # type: ignore[arg-type, ty:invalid-argument-type]
-        raise ForbiddenException(message='AUTH_INVALID')
+        raise ForbiddenException(message='AUTH_INVALID') from exception
     return BasicAuthentication(username=signerId, password=signatureString)
 
 

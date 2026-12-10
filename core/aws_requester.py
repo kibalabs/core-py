@@ -4,7 +4,6 @@ import hmac
 from collections.abc import Mapping
 from collections.abc import MutableMapping
 from collections.abc import Sequence
-from typing import Union
 from typing import override
 from urllib import parse as urlparse
 
@@ -50,7 +49,7 @@ class AwsRequester(Requester):
         url: str,
         dataDict: Json | None = None,
         data: bytes | None = None,
-        formDataDict: Mapping[str, Union[str, FileContent]] | None = None,
+        formDataDict: Mapping[str, str | FileContent] | None = None,
         formFiles: Sequence[tuple[str, HttpxFileTypes]] | None = None,
         timeout: int | None = 10,
         headers: MutableMapping[str, str] | None = None,

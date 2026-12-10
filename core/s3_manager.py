@@ -137,8 +137,8 @@ class S3Manager:
         bucket, key = self._split_path_to_bucket_key(path=filePath)
         try:
             response = await self._s3Client.head_object(Bucket=bucket, Key=key)
-        except ClientError:
-            raise NotFoundException
+        except ClientError as exception:
+            raise NotFoundException from exception
         return Headers(response['ResponseMetadata'].get('HTTPHeaders', {}))
 
     async def get_file_grants(self, filePath: str) -> Sequence[S3Grant]:
@@ -147,8 +147,8 @@ class S3Manager:
         bucket, key = self._split_path_to_bucket_key(path=filePath)
         try:
             response = await self._s3Client.get_object_acl(Bucket=bucket, Key=key)
-        except ClientError:
-            raise NotFoundException
+        except ClientError as exception:
+            raise NotFoundException from exception
         return [
             S3Grant(
                 granteeType=grant['Grantee']['Type'],
