@@ -1615,7 +1615,7 @@ wheels = [
 
 [[package]]
 name = "kiba-build"
-version = "0.2.0"
+version = "0.2.1.dev1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bandit" },
@@ -1630,9 +1630,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "wheel" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ee/b8/2c846d9b4fffdb0edf6640a6c5be5a28c82106f976799056364dc7756c41/kiba_build-0.2.0.tar.gz", hash = "sha256:d87c49cc13333518ab6b3bd5c8e33978a9a14d9a0ffd07268bd1649eab6b5eb4", size = 83068, upload-time = "2026-12-10T21:54:39.783Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3c/2a/3be0dcea260289646882b309bb6528413c3aa30b87cef9a44b3333e9cdeb/kiba_build-0.2.1.dev1.tar.gz", hash = "sha256:d86ea28a9b379dd75a033a7ea2cad43f2af81d1988b749014d3e52e15a4750df", size = 83221, upload-time = "2026-12-11T09:30:44.49Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/fc/76946e4a4e96f2ff6bf0c245830da420a8d19449bbc0f9a498f921c0a2ae/kiba_build-0.2.0-py3-none-any.whl", hash = "sha256:9ac3092079be5eea2f624c792153f4f093178e9a57acc182af3d28a1be3005be", size = 13286, upload-time = "2026-12-10T21:54:38.892Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/ab/c8b188d62697b2ac960c4e235ef7c8deb6bca364f259295007bf51a54266/kiba_build-0.2.1.dev1-py3-none-any.whl", hash = "sha256:955bd632afad4da08c58763b3ddc64c295c0608b8d4aee8043a6846ea6fa4629", size = 13422, upload-time = "2026-12-11T09:30:43.579Z" },
 ]
 
 [[package]]
@@ -1746,7 +1746,7 @@ provides-extras = ["api", "core-api", "storage", "queues", "queue-sqs", "queue-a
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "kiba-build", specifier = "==0.2.0" },
+    { name = "kiba-build", specifier = "==0.2.1.dev1" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
 ]

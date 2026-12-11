@@ -69,7 +69,7 @@ types = [
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.2.0",
+    "kiba-build==0.2.1.dev1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
 ]
