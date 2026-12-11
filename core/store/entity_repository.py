@@ -52,8 +52,8 @@ class EntityRepository(typing.Generic[EntityType]):  # noqa: UP046
         self.modelClass = modelClass
         try:
             self.idColumn = next(column for column in table.columns if column.primary_key)
-        except StopIteration:
-            raise KibaException(f'Failed to find id column for table: {table.name}')
+        except StopIteration as exception:
+            raise KibaException(f'Failed to find id column for table: {table.name}') from exception
 
     # NOTE(krishan711): the column's type decides the value's type, which can't be expressed statically, hence the casts
     def _convert_value_from_db(self, column: sqlalchemy.Column[object], value: DatabaseValue) -> DatabaseValue:

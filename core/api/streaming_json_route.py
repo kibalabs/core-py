@@ -15,7 +15,7 @@ from core.exceptions import InternalServerErrorException
 from core.util import json_util
 
 
-async def _convert_to_json_generator[T: BaseModel](response_iterator: AsyncIterator[T], expectedType: typing.Type[T]) -> AsyncIterator[bytes]:
+async def _convert_to_json_generator[T: BaseModel](response_iterator: AsyncIterator[T], expectedType: type[T]) -> AsyncIterator[bytes]:
     async for content in response_iterator:
         if not isinstance(content, expectedType):
             raise InternalServerErrorException(f'Expected response to be of type {expectedType}, got {type(content)}')
@@ -23,8 +23,8 @@ async def _convert_to_json_generator[T: BaseModel](response_iterator: AsyncItera
 
 
 def streaming_json_route[ApiRequest: BaseModel, ApiResponse: BaseModel](
-    requestType: typing.Type[ApiRequest],
-    responseType: typing.Type[ApiResponse],
+    requestType: type[ApiRequest],
+    responseType: type[ApiResponse],
 ) -> typing.Callable[[typing.Callable[[KibaApiRequest[ApiRequest]], AsyncIterator[ApiResponse]]], typing.Callable[[Request], typing.Awaitable[StreamingResponse]]]:
     def decorator(func: typing.Callable[[KibaApiRequest[ApiRequest]], AsyncIterator[ApiResponse]]) -> typing.Callable[[Request], typing.Awaitable[StreamingResponse]]:
         @functools.wraps(func)
@@ -37,13 +37,13 @@ def streaming_json_route[ApiRequest: BaseModel, ApiResponse: BaseModel](
                 requestParams = requestType(**allParams)
             except ValidationError as exception:
                 validationErrorMessage = ', '.join([f'{".".join([str(value) for value in error["loc"]])}: {error["msg"]}' for error in exception.errors()])
-                raise BadRequestException(f'Invalid request: {validationErrorMessage}')
+                raise BadRequestException(f'Invalid request: {validationErrorMessage}') from exception
             kibaRequest: KibaApiRequest[ApiRequest] = KibaApiRequest(scope=receivedRequest.scope, receive=receivedRequest._receive, send=receivedRequest._send)  # noqa: SLF001
             kibaRequest.originIp = typing.cast('str | None', receivedRequest.scope.get('originIp'))
             kibaRequest.data = requestParams
             responseGeneratorOrAwaitable = func(kibaRequest)
             responseGenerator = await responseGeneratorOrAwaitable if inspect.isawaitable(responseGeneratorOrAwaitable) else responseGeneratorOrAwaitable
-            wrappedGenerator = _convert_to_json_generator(typing.cast(AsyncIterator[BaseModel], responseGenerator), expectedType=typing.cast(typing.Type[BaseModel], responseType))
+            wrappedGenerator = _convert_to_json_generator(typing.cast(AsyncIterator[BaseModel], responseGenerator), expectedType=typing.cast(type[BaseModel], responseType))
             # NOTE(krishan711): we set content-encoding to identity to prevent gzip from trying to process it (cos it buffers all the content)
             return StreamingResponse(content=wrappedGenerator, media_type='application/x-ndjson', headers={'Content-Encoding': 'identity'})
 

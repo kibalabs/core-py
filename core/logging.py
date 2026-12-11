@@ -14,7 +14,6 @@ from types import TracebackType
 from typing import TYPE_CHECKING
 from typing import TextIO
 from typing import TypedDict
-from typing import Union
 from typing import Unpack
 from typing import override
 
@@ -34,22 +33,22 @@ class LogFormat:
     loggerType: str
     loggerName: str
     loggerFormat: str
-    jsonFieldFormatters: dict[str, Callable[[str], Union[str, int, float, None]]]
+    jsonFieldFormatters: dict[str, Callable[[str], str | int | float | None]]
 
 
-def json_parse_string_value(value: str) -> Union[str, None]:
+def json_parse_string_value(value: str) -> str | None:
     if value == '':
         return None
     return str(value)
 
 
-def json_parse_int_value(value: str) -> Union[int, None]:
+def json_parse_int_value(value: str) -> int | None:
     if value == '':
         return None
     return int(value)
 
 
-def json_parse_float_value(value: str) -> Union[float, None]:
+def json_parse_float_value(value: str) -> float | None:
     if value == '':
         return None
     return float(value)
@@ -101,7 +100,7 @@ class KibaJsonLoggingFormatter(KibaLoggingFormatter):
     @override
     def format(self, record: LogRecord) -> str:
         message = self.formatException(record.exc_info) if record.exc_info else str(record.msg)
-        recordDict: dict[str, Union[str, int, float, bool, None]] = {
+        recordDict: dict[str, str | int | float | bool | None] = {
             'date': self.formatTime(record, '%Y-%m-%dT%H:%M:%S.%f'),
             # NOTE(krishan711): for some reason these constantly report this file instead of original
             # 'path': record.pathname,
@@ -166,7 +165,7 @@ def init_basic_logging(showDebug: bool = False, loggerNames: Collection[str] | N
     init_external_loggers(loggerNames=loggerNames, extraLoggerNames=extraLoggerNames)
 
 
-def _serialize_numeric_value(value: Union[float, None]) -> str:
+def _serialize_numeric_value(value: float | None) -> str:
     if value is None:
         return ''
     roundedNumber = round(value, 6)
@@ -240,7 +239,7 @@ def error(msg: str, *args: object, **kwargs: Unpack[LogWithExcInfoKwargs]) -> No
     _log(ERROR, msg, *args, **kwargs)
 
 
-def exception(msg: Union[str, Exception], *args: object, exc_info: bool = True, **kwargs: Unpack[LogKwargs]) -> None:
+def exception(msg: str | Exception, *args: object, exc_info: bool = True, **kwargs: Unpack[LogKwargs]) -> None:
     if isinstance(msg, KibaException):
         resolvedMessage = msg.message or str(msg)
     elif isinstance(msg, Exception):

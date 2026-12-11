@@ -7,7 +7,6 @@ from collections.abc import MutableMapping
 from collections.abc import Sequence
 from io import IOBase
 from typing import IO
-from typing import Union
 
 import httpx2 as httpx
 
@@ -22,19 +21,19 @@ from core.util.typing_util import Json
 
 KibaResponse = httpx.Response
 
-FileContent = Union[IO[bytes], bytes]
-File = Union[FileContent, tuple[str | None, FileContent]]
-HttpxFileTypes = Union[
+FileContent = IO[bytes] | bytes
+File = FileContent | tuple[str | None, FileContent]
+HttpxFileTypes = (
     # file (or bytes)
-    FileContent,
+    FileContent
     # (filename, file (or bytes))
-    tuple[str | None, FileContent],
+    | tuple[str | None, FileContent]
     # (filename, file (or bytes), content_type)
-    tuple[str | None, FileContent, str | None],
+    | tuple[str | None, FileContent, str | None]
     # (filename, file (or bytes), content_type, headers)
-    tuple[str | None, FileContent, str | None, Mapping[str, str]],
-]
-HttpxRequestFiles = Union[Mapping[str, HttpxFileTypes], Sequence[tuple[str, HttpxFileTypes]]]
+    | tuple[str | None, FileContent, str | None, Mapping[str, str]]
+)
+HttpxRequestFiles = Mapping[str, HttpxFileTypes] | Sequence[tuple[str, HttpxFileTypes]]
 
 
 class ResponseException(KibaException):
@@ -74,7 +73,7 @@ class Requester:
     async def post_form(
         self,
         url: str,
-        formDataDict: Mapping[str, Union[str, FileContent]] | None = None,
+        formDataDict: Mapping[str, str | FileContent] | None = None,
         formFiles: Sequence[tuple[str, HttpxFileTypes]] | None = None,
         timeout: int | None = 10,
         headers: MutableMapping[str, str] | None = None,
@@ -106,7 +105,7 @@ class Requester:
         url: str,
         dataDict: Json | None = None,
         data: bytes | None = None,
-        formDataDict: Mapping[str, Union[str, FileContent]] | None = None,
+        formDataDict: Mapping[str, str | FileContent] | None = None,
         formFiles: Sequence[tuple[str, HttpxFileTypes]] | None = None,
         timeout: int | None = 10,
         headers: MutableMapping[str, str] | None = None,

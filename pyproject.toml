@@ -7,6 +7,7 @@ requires-python = ">=3.12, <4"
 dependencies = [
     "aiofiles>=25.1.0",
     "pydantic>=2.14.4",
+    "pydantic-core>=2.50.5",
     "orjson>=3.13.0",
 ]
 
@@ -22,19 +23,24 @@ core-api = [
 ]
 storage = [
     "aiobotocore>=3.10.0",
+    "botocore>=1.43.0",
 ]
 # TODO(krishan711): remove this in next major update
 queues = [
     "aiobotocore>=3.10.0",
+    "botocore>=1.43.0",
 ]
 queue-sqs = [
     "aiobotocore>=3.10.0",
+    "botocore>=1.43.0",
 ]
 queue-aqs = [
     "azure-storage-queue[aio]>=12.18.1",
+    "azure-core>=1.41.0",
 ]
 queue-cosmos = [
     "azure-cosmos>=4.17.1",
+    "azure-core>=1.41.0",
 ]
 database-psql = [
     "sqlalchemy[asyncio]>=2.1.9",
@@ -49,6 +55,9 @@ requester = [
 ]
 web3 = [
     "web3>=8.0.0,<9.0.0",
+    "eth-abi>=6.0.0",
+    "eth-typing>=6.0.0",
+    "eth-utils>=6.0.0",
 ]
 cron = [
     "apscheduler>=3.11.3,<4",
@@ -60,7 +69,9 @@ types = [
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.1.11.dev35",
+    "kiba-build==0.2.1.dev1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [project.urls]

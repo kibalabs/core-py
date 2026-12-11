@@ -117,6 +117,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [PATCH] Fixed `FileCache.get` raising `FileNotFoundError` when another task expires the entry and removes its files during the read; it is now a miss
 
 ### Changed
+- [PATCH] Declared the packages `core` imports but only had through other packages: `pydantic-core`; `botocore` in `storage`, `queues` and `queue-sqs`; `azure-core` in `queue-aqs` and `queue-cosmos`; `eth-abi`, `eth-typing` and `eth-utils` in `web3`. Tests declare `pytest` and `pytest-asyncio`
+- [PATCH] Updated `kiba-build` to 0.2.1.dev1: exceptions raised inside `except` blocks keep the original error (`raise ... from exception`), and annotations use `type[...]` and `X | Y` instead of `typing.Type` and `Union`
 - [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type comes from data at runtime: decoded contract call results (`ListAny`, `chain_util.decode_function_result`) and untyped `Database.execute` results
 - [MAJOR] Added `chain_util.AbiValue` and typed contract call arguments with it: `arguments` of `chain_util.encode_transaction_data`, `encode_transaction_data_by_name`, `find_abi_by_name_args` and `encode_function_params`, of `EthClientInterface.call_function`, `call_function_by_name`, `send_transaction` and `send_transaction_by_name`, and `ContractCall.arguments` (which pydantic now validates as `AbiValue`s)
 - [MAJOR] Updated `chain_util.encode_transaction_data` and `encode_transaction_data_by_name` to convert hex string ints into a new dict instead of rewriting the caller's `arguments`

@@ -26,7 +26,7 @@ async def read_request_body(request: Request) -> Mapping[str, object]:
     try:
         jsonBody = typing.cast(JsonObject, json_util.loads(bodyBytes.decode()))
     except json_util.JsonDecodeException as exception:
-        raise BadRequestException(f'Invalid JSON body: {exception}')
+        raise BadRequestException(f'Invalid JSON body: {exception}') from exception
     if not isinstance(jsonBody, dict):
         raise BadRequestException('Invalid JSON body: expected an object')
     return jsonBody

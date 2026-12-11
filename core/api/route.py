@@ -39,8 +39,8 @@ def _authorize_route[Handler: KibaApiRouteHandler](
 
 
 def route[ApiRequest: BaseModel, ApiResponse: BaseModel](
-    requestType: typing.Type[ApiRequest],
-    responseType: typing.Type[ApiResponse],
+    requestType: type[ApiRequest],
+    responseType: type[ApiResponse],
     *,
     authResolver: RouteAuthResolver | None = None,
     isStreaming: bool = False,
