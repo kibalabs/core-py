@@ -131,6 +131,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [MINOR] Updated `core.logging.basicConfig` to be an alias of `logging.basicConfig`, so its arguments are type-checked
 
 ### Removed
+- [PATCH] Removed the `orjson` dependency (PYSEC-2026-4403 to 4406, no fixed release): `json_util.dumpb` and `dumps` serialize with `pydantic_core`, which also handles ints bigger than 64 bits
 - [MAJOR] Removed `DictStrAny` from `core.web3.eth_client` and `core.util.chain_util`, contract call arguments are `Mapping[str, AbiValue]`
 
 ## [0.5.2] - 2024-08-22
