@@ -13,12 +13,12 @@ dependencies = [
 
 [project.optional-dependencies]
 api = [
-    "fastapi>=0.165.0",
-    "uvicorn[standard]>=0.55.0",
+    "fastapi>=0.165.2",
+    "uvicorn[standard]>=0.56.0",
 ]
 core-api = [
     "starlette>=1.10.0",
-    "uvicorn[standard]>=0.55.0",
+    "uvicorn[standard]>=0.56.0",
     "python-multipart>=0.0.34",
 ]
 storage = [
@@ -35,7 +35,7 @@ queue-sqs = [
     "botocore>=1.43.0",
 ]
 queue-aqs = [
-    "azure-storage-queue[aio]>=12.18.1",
+    "azure-storage-queue[aio]>=12.18.2",
     "azure-core>=1.41.0",
 ]
 queue-cosmos = [
@@ -43,15 +43,15 @@ queue-cosmos = [
     "azure-core>=1.41.0",
 ]
 database-psql = [
-    "sqlalchemy[asyncio]>=2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10",
     "asyncpg>=0.32.0",
 ]
 database-sqlite = [
-    "sqlalchemy[asyncio]>=2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10",
     "aiosqlite>=0.22.1",
 ]
 requester = [
-    "httpx2>=2.16.2",
+    "httpx2>=2.18.1",
 ]
 web3 = [
     "web3>=8.0.0,<9.0.0",
@@ -69,7 +69,7 @@ types = [
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.2.1.dev1",
+    "kiba-build==0.2.1.dev2",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
 ]
