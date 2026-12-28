@@ -117,6 +117,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 - [PATCH] Fixed `FileCache.get` raising `FileNotFoundError` when another task expires the entry and removes its files during the read; it is now a miss
 
 ### Changed
+- [MAJOR] Updated `json_route` and `streaming_json_route` so path params win over query and body params of the same name. Before, `?userId=` replaced the `userId` in the path, so logs and path-based checks saw a different id from the one the route used
 - [PATCH] Declared the packages `core` imports but only had through other packages: `pydantic-core`; `botocore` in `storage`, `queues` and `queue-sqs`; `azure-core` in `queue-aqs` and `queue-cosmos`; `eth-abi`, `eth-typing` and `eth-utils` in `web3`. Tests declare `pytest` and `pytest-asyncio`
 - [PATCH] Updated `kiba-build` to 0.2.1.dev1: exceptions raised inside `except` blocks keep the original error (`raise ... from exception`), and annotations use `type[...]` and `X | Y` instead of `typing.Type` and `Union`
 - [MINOR] Added `core.util.typing_util.UntypedValue` (`Any`) for results whose type comes from data at runtime: decoded contract call results (`ListAny`, `chain_util.decode_function_result`) and untyped `Database.execute` results

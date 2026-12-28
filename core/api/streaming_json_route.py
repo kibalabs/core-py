@@ -32,7 +32,7 @@ def streaming_json_route[ApiRequest: BaseModel, ApiResponse: BaseModel](
             pathParams = receivedRequest.path_params
             queryParams = receivedRequest.query_params
             body = await read_request_body(request=receivedRequest)
-            allParams = {**pathParams, **body, **queryParams}
+            allParams = {**body, **queryParams, **pathParams}
             try:
                 requestParams = requestType(**allParams)
             except ValidationError as exception:
