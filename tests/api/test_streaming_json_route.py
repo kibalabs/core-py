@@ -161,6 +161,16 @@ def test_streaming_json_route_combining_params(client):
     assert data["request_age"] == 40
 
 
+def test_streaming_json_route_path_params_win_over_query_and_body(client):
+    response = client.post(
+        "/test/path-value?path_param=query-value",
+        json={"name": "Test User", "age": 30, "path_param": "body-value"}
+    )
+    assert response.status_code == 200
+    dataList = parse_ndjson_response(response)
+    assert dataList[0]["path_echo"] == "path-value"
+
+
 def test_streaming_json_route_empty_body(client):
     response = client.post(
         "/test?name=EmptyBody&age=50",
