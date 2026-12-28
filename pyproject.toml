@@ -12,13 +12,13 @@ dependencies = [
 
 [project.optional-dependencies]
 api = [
-    "fastapi>=0.165.2",
-    "uvicorn[standard]>=0.56.0",
+    "fastapi>=0.168.3",
+    "uvicorn[standard]>=0.58.0",
 ]
 core-api = [
-    "starlette>=1.10.0",
-    "uvicorn[standard]>=0.56.0",
-    "python-multipart>=0.0.34",
+    "starlette>=1.11.2",
+    "uvicorn[standard]>=0.58.0",
+    "python-multipart>=0.0.37",
 ]
 storage = [
     "aiobotocore>=3.10.0",
@@ -38,7 +38,7 @@ queue-aqs = [
     "azure-core>=1.41.0",
 ]
 queue-cosmos = [
-    "azure-cosmos>=4.17.1",
+    "azure-cosmos>=4.17.2",
     "azure-core>=1.41.0",
 ]
 database-psql = [
@@ -59,16 +59,16 @@ web3 = [
     "eth-utils>=6.0.0",
 ]
 cron = [
-    "apscheduler>=3.11.3,<4",
+    "apscheduler>=3.11.4,<4",
 ]
 types = [
     "types-aiobotocore[essential]>=3.10.0",
-    "types-aiofiles>=25.1.0.20261107",
+    "types-aiofiles>=25.1.0.20261220",
 ]
 
 [dependency-groups]
 dev = [
-    "kiba-build==0.2.1.dev2",
+    "kiba-build==0.2.1.dev3",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
 ]
