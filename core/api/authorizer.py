@@ -116,7 +116,7 @@ class StaticTokenAuthorizer(TokenAuthorizer):
 
     @typing.override
     async def validate_token(self, token: str) -> None:
-        if not hmac.compare_digest(token, self._token):
+        if not hmac.compare_digest(token.encode(), self._token.encode()):
             raise ForbiddenException(message='AUTH_INVALID')
 
 
@@ -133,7 +133,7 @@ async def authorize_static_token_request[ApiRequest: BaseModel](request: KibaApi
     authorization = request.headers.get('Authorization')
     if not authorization:
         raise ForbiddenException(message='AUTH_NOT_PROVIDED')
-    if not authorization.startswith('Token ') or not hmac.compare_digest(authorization[6:], token):
+    if not authorization.startswith('Token ') or not hmac.compare_digest(authorization[6:].encode(), token.encode()):
         raise ForbiddenException(message='AUTH_INVALID')
 
 
@@ -146,7 +146,7 @@ async def authorize_static_header_request[ApiRequest: BaseModel](
     providedToken = request.headers.get(headerName)
     if providedToken is None:
         raise ForbiddenException(message='AUTH_NOT_PROVIDED')
-    if not hmac.compare_digest(providedToken, token):
+    if not hmac.compare_digest(providedToken.encode(), token.encode()):
         raise ForbiddenException(message='AUTH_INVALID')
 
 

@@ -272,6 +272,12 @@ def test_token_json_invalid_token_returns_403(token_json_client):
     response = token_json_client.post('/protected', json={'value': 'hello'}, headers={'Authorization': 'Token wrong-token'})
     assert response.status_code == 403
 
+
+def test_token_json_non_ascii_token_returns_403(token_json_client):
+    response = token_json_client.post('/protected', json={'value': 'hello'}, headers={'Authorization': b'Token wr\xf6ng-token'})
+    assert response.status_code == 403
+
+
 def test_token_json_valid_token_returns_200(token_json_client):
     response = token_json_client.post('/protected', json={'value': 'hello'}, headers={'Authorization': f'Token {VALID_STATIC_TOKEN}'})
     assert response.status_code == 200
@@ -287,6 +293,11 @@ def test_static_header_json_no_secret_returns_403(static_header_json_client):
 
 def test_static_header_json_invalid_secret_returns_403(static_header_json_client):
     response = static_header_json_client.post('/protected', json={'value': 'hello'}, headers={'X-Test-Webhook-Secret': 'wrong-token'})
+    assert response.status_code == 403
+
+
+def test_static_header_json_non_ascii_secret_returns_403(static_header_json_client):
+    response = static_header_json_client.post('/protected', json={'value': 'hello'}, headers={'X-Test-Webhook-Secret': b'wr\xf6ng-token'})
     assert response.status_code == 403
 
 
